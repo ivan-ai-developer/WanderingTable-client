@@ -1,4 +1,4 @@
-package ru.gohasoft.wanderingtable.push
+package ru.gohasoft.wanderingtable.data.notification.push
 
 import com.google.firebase.messaging.FirebaseMessaging
 import javax.inject.Inject

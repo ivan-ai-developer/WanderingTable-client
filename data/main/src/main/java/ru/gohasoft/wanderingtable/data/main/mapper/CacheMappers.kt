@@ -49,11 +49,7 @@ internal fun GameDbo.toGameOrNull(): Game? {
     )
 }
 
-internal fun List<GameEvent>.toGameEventDbos(scope: String): List<GameEventDbo> =
-    mapIndexed { index, event -> event.toGameEventDbo(scope, index) }
-
-internal fun GameEvent.toGameEventDbo(scope: String, position: Int): GameEventDbo = GameEventDbo(
-    scope = scope,
+internal fun GameEvent.toGameEventDbo(): GameEventDbo = GameEventDbo(
     id = id,
     type = type.name,
     title = title,
@@ -67,7 +63,6 @@ internal fun GameEvent.toGameEventDbo(scope: String, position: Int): GameEventDb
     createdAt = createdAt.toEpochMilli(),
     startsAt = startsAt?.toEpochMilli(),
     durationMinutes = durationMinutes,
-    position = position,
 )
 
 internal fun List<GameEventDbo>.toGameEventsFromCache(): List<GameEvent> =

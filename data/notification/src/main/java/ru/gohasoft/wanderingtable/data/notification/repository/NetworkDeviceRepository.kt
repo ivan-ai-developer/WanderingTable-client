@@ -1,11 +1,11 @@
-package ru.gohasoft.wanderingtable.data.main.repository
+package ru.gohasoft.wanderingtable.data.notification.repository
 
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import ru.gohasoft.wanderingtable.core.data.repository.ResultFlow
 import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.domain.repository.DeviceRepository
-import ru.gohasoft.wanderingtable.data.main.remote.RemoteDataSource
+import ru.gohasoft.wanderingtable.data.notification.remote.RemoteDataSource
 
 internal class NetworkDeviceRepository @Inject constructor(
     private val remoteDataSource: RemoteDataSource,

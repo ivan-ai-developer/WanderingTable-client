@@ -37,6 +37,7 @@ fun ToggleSwitch(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     label: String? = null,
+    enabled: Boolean = true,
 ) {
     val extended = MaterialTheme.extendedColors
     val trackColor = if (checked) MaterialTheme.colorScheme.secondary else extended.tintBorder
@@ -54,6 +55,7 @@ fun ToggleSwitch(
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
+                    enabled = enabled,
                     onClick = { onCheckedChange(!checked) },
                 ),
         ) {

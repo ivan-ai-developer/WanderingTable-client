@@ -1,9 +1,8 @@
-package ru.gohasoft.wanderingtable.push
+package ru.gohasoft.wanderingtable.data.notification.push
 
 import android.Manifest
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -19,11 +18,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import ru.gohasoft.wanderingtable.R
+import kotlinx.coroutines.runBlocking
+import ru.gohasoft.wanderingtable.data.notification.R
 import ru.gohasoft.wanderingtable.core.domain.firstSuccessOrErrorData
 import ru.gohasoft.wanderingtable.core.domain.model.notification.Notification
 import ru.gohasoft.wanderingtable.core.domain.model.notification.NotificationSettings
 import ru.gohasoft.wanderingtable.core.domain.model.notification.NotificationType
+import ru.gohasoft.wanderingtable.core.domain.model.notification.NotificationTarget
 import ru.gohasoft.wanderingtable.core.domain.repository.DeviceRepository
 import ru.gohasoft.wanderingtable.core.domain.repository.NotificationRepository
 import ru.gohasoft.wanderingtable.core.domain.repository.NotificationSettingsRepository
@@ -47,7 +48,6 @@ internal class WanderingTableMessagingService : FirebaseMessagingService() {
     @Inject
     lateinit var settingsRepository: NotificationSettingsRepository
 
-    /** Service callbacks are not suspending, and the work outlives none of them. */
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onDestroy() {
@@ -65,12 +65,27 @@ internal class WanderingTableMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
         val notification = message.toNotification()
-        scope.launch {
+        // FCM runs this callback on a worker thread and may stop the service after it returns.
+        runBlocking {
             notificationRepository.add(notification).firstSuccessOrErrorData()
             val settings = settingsRepository.getSettings().firstSuccessOrErrorData()
                 ?: NotificationSettings()
-            if (settings.allows(notification.type)) {
-                showSystemNotification(notification)
+            val watchedGameId = message.data[KEY_GAME_ID]?.takeIf { gameId ->
+                notification.type == NotificationType.GENERAL &&
+                message.data[KEY_EVENT_TYPE] == REGULAR_GAME &&
+                gameId.isNotBlank()
+            }
+            if (settings.allows(watchedGameId)) {
+                val channelId = if (watchedGameId != null) {
+                    PushChannels.createGame(
+                        this@WanderingTableMessagingService,
+                        watchedGameId,
+                        message.data[KEY_GAME_NAME],
+                    )
+                } else {
+                    PushChannels.forType(notification.type)
+                }
+                showSystemNotification(notification, channelId)
             }
         }
     }
@@ -90,6 +105,7 @@ internal class WanderingTableMessagingService : FirebaseMessagingService() {
             createdAt = Instant.now(),
             isRead = false,
             type = type,
+            target = NotificationTarget.fromIds(type, data["noteId"], data["eventId"]),
         )
     }
 
@@ -98,45 +114,36 @@ internal class WanderingTableMessagingService : FirebaseMessagingService() {
         return get("${key}_$language") ?: get("${key}_en") ?: get(key)
     }
 
-    private fun NotificationSettings.allows(type: NotificationType): Boolean = when {
-        !pushEnabled -> false
-        type == NotificationType.NEWS -> clubNews
-        type == NotificationType.SESSION_REMINDER -> gameReminders
-        type == NotificationType.OPPONENT_FOUND || type == NotificationType.SESSION_INVITE ->
-            gameInvites
-
-        else -> true
+    private fun NotificationSettings.allows(watchedGameId: String?): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !pushEnabled) return false
+        return watchedGameId == null || watchedGameId in watchedGameIds
     }
 
-    private fun showSystemNotification(notification: Notification) {
-        val granted = ContextCompat.checkSelfPermission(
-            this,
-            Manifest.permission.POST_NOTIFICATIONS,
-        ) == PackageManager.PERMISSION_GRANTED
+    private fun showSystemNotification(notification: Notification, channelId: String) {
+        val granted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                ContextCompat.checkSelfPermission(
+                    this,
+                    Manifest.permission.POST_NOTIFICATIONS,
+                ) == PackageManager.PERMISSION_GRANTED
         // Below API 33 the permission does not exist and the check above always passes.
-        if (!granted) return
+        val manager = NotificationManagerCompat.from(this)
+        if (!granted || !manager.areNotificationsEnabled()) return
 
-        ensureChannel()
-        val system = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_splash_logo)
+        val system = NotificationCompat.Builder(this, channelId)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(notification.title)
             .setContentText(notification.message)
+            .setContentIntent(NotificationIntents.pendingIntent(this, notification))
             .setAutoCancel(true)
             .build()
-        NotificationManagerCompat.from(this).notify(notification.id.hashCode(), system)
-    }
-
-    private fun ensureChannel() {
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            getString(R.string.push_channel_name),
-            NotificationManager.IMPORTANCE_DEFAULT,
-        ).apply { description = getString(R.string.push_channel_description) }
-        NotificationManagerCompat.from(this).createNotificationChannel(channel)
+        manager.notify(notification.id.hashCode(), system)
     }
 
     private companion object {
-        const val CHANNEL_ID = "wandering_table_club"
+        const val KEY_EVENT_TYPE = "eventType"
+        const val KEY_GAME_ID = "gameId"
+        const val KEY_GAME_NAME = "gameName"
+        const val REGULAR_GAME = "REGULAR_GAME"
         const val KEY_TITLE = "title"
         const val KEY_BODY = "body"
         const val KEY_TYPE = "type"

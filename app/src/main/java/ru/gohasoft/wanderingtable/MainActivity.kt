@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.viewModels
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -37,7 +38,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -46,12 +46,15 @@ import ru.gohasoft.wanderingtable.core.presentation.navigation.router.nav3.Navig
 import ru.gohasoft.wanderingtable.core.uikit.theme.WanderingTableLightColorScheme
 import ru.gohasoft.wanderingtable.core.uikit.theme.WanderingTableTheme
 import ru.gohasoft.wanderingtable.gate.AppGateViewModel
+import ru.gohasoft.wanderingtable.data.notification.push.NotificationIntents
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var router: Navigation3Router
+
+    private val gateViewModel: AppGateViewModel by viewModels()
 
     private var hasLocalNetworkAccess by mutableStateOf(false)
 
@@ -65,6 +68,10 @@ class MainActivity : ComponentActivity() {
         // Must run before super.onCreate: it swaps the launch theme for the app theme.
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        NotificationIntents.read(intent)?.let {
+            gateViewModel.onNavigationUnavailable()
+            gateViewModel.onNotificationTapped(it)
+        }
         hasLocalNetworkAccess = canAccessLocalNetwork()
         // Every screen so far sits on the dark purple gradient, so the bar icons are
         // forced light. Move this to per-screen control once light screens land.
@@ -81,13 +88,16 @@ class MainActivity : ComponentActivity() {
         setContent {
             WanderingTableTheme {
                 if (hasLocalNetworkAccess) {
-                    val gateViewModel = hiltViewModel<AppGateViewModel>()
                     val startDestination by gateViewModel.startDestination.collectAsStateWithLifecycle()
                     val resolvedStartDestination = startDestination
                     if (resolvedStartDestination == null) {
                         LoadingIntro()
                     } else {
-                        NavigationHost(router = router, startScreen = resolvedStartDestination)
+                        NavigationHost(
+                            router = router,
+                            startScreen = resolvedStartDestination,
+                            onNavigationChanged = gateViewModel::onNavigationChanged,
+                        )
                     }
                 } else {
                     LocalNetworkPermissionContent(onOpenSettings = ::openAppSettings)
@@ -98,6 +108,15 @@ class MainActivity : ComponentActivity() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
                 requestLocalNetworkAccess.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        NotificationIntents.read(intent)?.let {
+            if (!canAccessLocalNetwork()) gateViewModel.onNavigationUnavailable()
+            gateViewModel.onNotificationTapped(it)
         }
     }
 

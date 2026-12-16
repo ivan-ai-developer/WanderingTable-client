@@ -72,7 +72,9 @@ internal fun EventDto.toGameEventOrNull(): GameEvent? {
     )
 }
 
-internal fun PageDto<NoteDto>.toNewsItems(): List<NewsItem> = content.mapNotNull(NoteDto::toNewsItemOrNull)
+internal fun PageDto<NoteDto>.toNewsItems(): List<NewsItem> = content.toNewsItems()
+
+internal fun List<NoteDto>.toNewsItems(): List<NewsItem> = mapNotNull(NoteDto::toNewsItemOrNull)
 
 internal fun NoteDto.toNewsItem(): NewsItem = toNewsItemOrNull() ?: unmappable("note", id)
 

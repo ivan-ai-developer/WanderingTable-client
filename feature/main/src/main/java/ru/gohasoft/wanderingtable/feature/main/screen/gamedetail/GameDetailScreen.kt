@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.serialization.Serializable
 import ru.gohasoft.wanderingtable.core.presentation.navigation.screen.compose.ComposableScreen
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource
@@ -47,6 +48,10 @@ internal data class GameDetailScreen(val eventId: String) : ComposableScreen() {
         val viewModel = hiltViewModel<GameDetailViewModel, GameDetailViewModel.Factory>(
             creationCallback = { factory -> factory.create(this) }
         )
+        LifecycleResumeEffect(viewModel) {
+            viewModel.onEvent(GameDetailEvent.OnResume)
+            onPauseOrDispose { }
+        }
         MviContent(viewModel) { state ->
             GameDetailContent(state, ::onEvent)
         }
@@ -96,6 +101,9 @@ private fun GameDetailBody(
             .padding(WanderingTableSpacing.m),
         verticalArrangement = Arrangement.spacedBy(WanderingTableSpacing.m),
     ) {
+        state.eventTypeLabel?.let { label ->
+            TagBadge(text = label.getText(), variant = TagBadgeVariant.Gold)
+        }
         state.skillLabel?.let { skill ->
             TagBadge(text = skill.getText(), variant = TagBadgeVariant.Gold)
         }
@@ -117,10 +125,12 @@ private fun GameDetailBody(
             )
         }
 
-        DetailRow(
-            label = stringResource(R.string.game_detail_label_date_time),
-            value = state.dateTimeLabel,
-        )
+        state.dateTimeLabel?.let { dateTime ->
+            DetailRow(
+                label = stringResource(R.string.game_detail_label_date_time),
+                value = dateTime,
+            )
+        }
         state.locationLabel?.let { location ->
             DetailRow(
                 label = stringResource(R.string.game_detail_label_location),
@@ -144,7 +154,7 @@ private fun GameDetailBody(
 
         Spacer(modifier = Modifier.weight(1f))
 
-        val actionLabel = state.action.labelRes()
+        val actionLabel = state.action.labelRes(state.isCompetition)
         if (actionLabel != null && !state.isActionInProgress) {
             PrimaryButton(
                 modifier = Modifier.fillMaxWidth(),
@@ -157,7 +167,7 @@ private fun GameDetailBody(
         }
         if (state.action == GameDetailAction.NONE) {
             Text(
-                text = stringResource(R.string.game_detail_no_action),
+                text = stringResource(if (state.isCompetition) R.string.event_detail_no_action else R.string.game_detail_no_action),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.extendedColors.caption,
             )
@@ -165,11 +175,21 @@ private fun GameDetailBody(
     }
 }
 
-private fun GameDetailAction.labelRes(): Int? = when (this) {
-    GameDetailAction.NONE -> null
-    GameDetailAction.JOIN -> R.string.games_join_action
-    GameDetailAction.LEAVE -> R.string.game_detail_leave_action
-    GameDetailAction.CANCEL -> R.string.game_detail_cancel_action
+private fun GameDetailAction.labelRes(isCompetition: Boolean): Int? {
+    if (isCompetition) {
+        return when (this) {
+            GameDetailAction.NONE -> null
+            GameDetailAction.JOIN -> R.string.event_detail_join
+            GameDetailAction.LEAVE -> R.string.event_detail_leave
+            GameDetailAction.CANCEL -> R.string.event_detail_cancel
+        }
+    }
+    return when (this) {
+        GameDetailAction.NONE -> null
+        GameDetailAction.JOIN -> R.string.games_join_action
+        GameDetailAction.LEAVE -> R.string.game_detail_leave_action
+        GameDetailAction.CANCEL -> R.string.game_detail_cancel_action
+    }
 }
 
 @Preview(name = "Light")

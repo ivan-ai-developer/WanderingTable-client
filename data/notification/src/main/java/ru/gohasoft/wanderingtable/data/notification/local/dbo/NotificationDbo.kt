@@ -1,4 +1,4 @@
-package ru.gohasoft.wanderingtable.data.main.local.dbo
+package ru.gohasoft.wanderingtable.data.notification.local.dbo
 
 import kotlinx.serialization.Serializable
 
@@ -11,4 +11,6 @@ internal data class NotificationDbo(
     val createdAtEpochMillis: Long,
     val isRead: Boolean,
     val type: String,
+    val noteId: String? = null,
+    val eventId: String? = null,
 )

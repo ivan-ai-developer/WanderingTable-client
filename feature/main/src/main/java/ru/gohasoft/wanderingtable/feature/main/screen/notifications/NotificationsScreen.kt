@@ -1,10 +1,6 @@
 package ru.gohasoft.wanderingtable.feature.main.screen.notifications
 
-import android.Manifest
 import android.content.res.Configuration
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,11 +14,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.dropUnlessResumed
 import kotlinx.serialization.Serializable
 import ru.gohasoft.wanderingtable.core.presentation.navigation.screen.compose.ComposableScreen
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource
@@ -43,27 +39,9 @@ internal data object NotificationsScreen : ComposableScreen() {
 
     @Composable
     override fun Content() {
-        RequestPostNotificationsPermission()
         MviContent(hiltViewModel<NotificationsViewModel>()) { state ->
             NotificationsContent(state, ::onEvent)
         }
-    }
-}
-
-/**
- * Asked for here rather than at launch: this is the first place the user shows they care about
- * notifications, which is when the system prompt makes sense. Denying it only silences the system
- * tray — the in-app feed still fills up.
- */
-@Composable
-private fun RequestPostNotificationsPermission() {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-    val launcher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-        onResult = { },
-    )
-    LaunchedEffect(Unit) {
-        launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 }
 
@@ -133,7 +111,7 @@ private fun LazyListScope.notificationGroup(
             subtitle = notification.message,
             timestamp = notification.timestamp.getText(),
             highlighted = notification.highlighted,
-            onClick = { onEvent(NotificationsEvent.OnNotificationClick(notification.id)) },
+            onClick = dropUnlessResumed { onEvent(NotificationsEvent.OnNotificationClick(notification.id)) },
         )
     }
 }

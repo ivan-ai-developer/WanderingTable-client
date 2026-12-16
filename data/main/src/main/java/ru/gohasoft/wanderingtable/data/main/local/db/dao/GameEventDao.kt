@@ -5,28 +5,56 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 import ru.gohasoft.wanderingtable.data.main.local.dbo.GameEventDbo
+import ru.gohasoft.wanderingtable.data.main.local.dbo.GameEventScopeDbo
 
 @Dao
 internal interface GameEventDao {
 
-    @Query("select * from game_events where scope = :scope order by position")
+    @Query(
+        """
+        select event.* from game_events as event
+        join game_event_scopes as membership on membership.eventId = event.id
+        where membership.scope = :scope
+        order by membership.position, event.createdAt desc, event.id
+        """
+    )
     fun observeEvents(scope: String): Flow<List<GameEventDbo>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertAll(events: List<GameEventDbo>)
+    @Upsert
+    suspend fun upsertEvents(events: List<GameEventDbo>)
 
-    @Query("delete from game_events where scope = :scope")
-    suspend fun deleteScope(scope: String)
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertMemberships(memberships: List<GameEventScopeDbo>)
+
+    @Query("select eventId from game_event_scopes where scope = :scope")
+    suspend fun getEventIds(scope: String): List<String>
+
+    @Query("delete from game_event_scopes where scope = :scope and eventId in (:knownIds)")
+    suspend fun deleteMemberships(scope: String, knownIds: List<String>)
+
+    @Query("delete from game_events where id not in (select eventId from game_event_scopes)")
+    suspend fun deleteUnreferencedEvents()
 
     @Query("delete from game_events")
     suspend fun deleteAll()
 
-    /** Only the refreshed scope is replaced — the other lists' rows stay where they are. */
+    /** Replace memberships known at fetch start, preserving any added during the request. */
     @Transaction
-    suspend fun replaceScope(scope: String, events: List<GameEventDbo>) {
-        deleteScope(scope)
-        insertAll(events)
+    suspend fun replaceScope(scope: String, events: List<GameEventDbo>, knownIds: List<String>) {
+        deleteMemberships(scope, knownIds)
+        upsertEvents(events)
+        insertMemberships(events.mapIndexed { position, event ->
+            GameEventScopeDbo(scope, event.id, position)
+        })
+        deleteUnreferencedEvents()
+    }
+
+    @Transaction
+    suspend fun insertCreatedEvent(event: GameEventDbo, scopes: List<String>) {
+        upsertEvents(listOf(event))
+        insertMemberships(scopes.map { GameEventScopeDbo(it, event.id, position = -1) })
     }
 }

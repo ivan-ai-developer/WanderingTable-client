@@ -39,12 +39,18 @@ internal class NewsDetailViewModel @AssistedInject constructor(
     private val _state = MutableStateFlow(NewsDetailState())
     override val state: StateFlow<NewsDetailState> = _state.asStateFlow()
 
+    private var hasResumed = false
+
     init {
         load()
     }
 
     override fun onEvent(event: NewsDetailEvent) {
         when (event) {
+            NewsDetailEvent.OnResume -> {
+                if (hasResumed && !_state.value.isLoading) load()
+                hasResumed = true
+            }
             OnBackClick -> router.execute(Back())
             OnRetryClick -> load()
         }

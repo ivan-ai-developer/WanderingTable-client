@@ -16,6 +16,7 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import kotlinx.coroutines.flow.collectLatest
 import ru.gohasoft.wanderingtable.core.presentation.navigation.screen.compose.ComposableScreen
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.Back
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.context.nav3.Navigation3CommandContext
@@ -25,6 +26,7 @@ import ru.gohasoft.wanderingtable.core.presentation.navigation.router.nav3.Navig
 fun NavigationHost(
     router: Navigation3Router,
     startScreen: ComposableScreen,
+    onNavigationChanged: (ComposableScreen, ComposableScreen) -> Unit = { _, _ -> },
 ) {
     // Survives process death: NavKey + @Serializable screens make this possible.
     val backStack = rememberNavBackStack(startScreen)
@@ -37,9 +39,16 @@ fun NavigationHost(
 
     // Apply commands sequentially on the UI scope.
     LaunchedEffect(router, commandContext) {
-        router.commands.collect { batch ->
+        router.commands.collectLatest { batch ->
             batch.forEach { command -> command.execute(commandContext) }
         }
+    }
+
+    LaunchedEffect(backStack.toList(), onNavigationChanged) {
+        onNavigationChanged(
+            backStack.first() as ComposableScreen,
+            backStack.last() as ComposableScreen,
+        )
     }
 
     // No content insets: screens draw edge to edge and apply their own

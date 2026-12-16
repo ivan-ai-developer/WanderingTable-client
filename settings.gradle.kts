@@ -34,6 +34,7 @@ include(
     ":feature:auth",
     ":feature:main",
     ":data:auth",
-    ":data:main"
+    ":data:main",
+    ":data:notification"
 )
 

@@ -1,10 +1,6 @@
 package ru.gohasoft.wanderingtable.data.main.di
 
 import android.content.Context
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
-import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room.Room
 import dagger.Module
 import dagger.Provides
@@ -19,7 +15,6 @@ import ru.gohasoft.wanderingtable.data.main.local.db.dao.GameDao
 import ru.gohasoft.wanderingtable.data.main.local.db.dao.GameEventDao
 import ru.gohasoft.wanderingtable.data.main.local.db.dao.NewsDao
 import ru.gohasoft.wanderingtable.data.main.local.db.dao.ProfileDao
-import ru.gohasoft.wanderingtable.data.main.remote.api.DevicesApi
 import ru.gohasoft.wanderingtable.data.main.remote.api.EventsApi
 import ru.gohasoft.wanderingtable.data.main.remote.api.GamesApi
 import ru.gohasoft.wanderingtable.data.main.remote.api.NotesApi
@@ -49,11 +44,6 @@ internal object MainStorageModule {
     fun provideUsersApi(@AuthenticatedClient retrofit: Retrofit): UsersApi =
         retrofit.create(UsersApi::class.java)
 
-    @Provides
-    @Singleton
-    fun provideDevicesApi(@AuthenticatedClient retrofit: Retrofit): DevicesApi =
-        retrofit.create(DevicesApi::class.java)
-
     /**
      * Every table is a cache of a server response, so a schema change may simply drop the file:
      * the next refresh refills it, and there is nothing here the user authored.
@@ -76,13 +66,4 @@ internal object MainStorageModule {
 
     @Provides
     fun provideProfileDao(database: MainDatabase): ProfileDao = database.profileDao()
-
-    /** Separate file from the auth store: these preferences survive a logout. */
-    @Provides
-    @Singleton
-    @MainPreferences
-    fun provideMainDataStore(@ApplicationContext context: Context): DataStore<Preferences> =
-        PreferenceDataStoreFactory.create {
-            context.preferencesDataStoreFile("main_prefs")
-        }
 }

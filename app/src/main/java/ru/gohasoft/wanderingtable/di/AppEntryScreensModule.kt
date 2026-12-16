@@ -6,6 +6,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Inject
 import ru.gohasoft.wanderingtable.core.presentation.navigation.AppEntryScreens
+import ru.gohasoft.wanderingtable.core.domain.model.notification.NotificationTarget
 import ru.gohasoft.wanderingtable.core.presentation.navigation.screen.compose.ComposableScreen
 import ru.gohasoft.wanderingtable.feature.auth.AuthFeatureEnterScreen
 import ru.gohasoft.wanderingtable.feature.main.MainFeatureEnterScreen
@@ -26,4 +27,6 @@ abstract class AppEntryScreensModule {
 class DefaultAppEntryScreens @Inject constructor() : AppEntryScreens {
     override fun home(): ComposableScreen = MainFeatureEnterScreen.screen
     override fun login(): ComposableScreen = AuthFeatureEnterScreen.screen
+    override fun notificationDetails(target: NotificationTarget): ComposableScreen =
+        MainFeatureEnterScreen.notificationDetails(target)
 }

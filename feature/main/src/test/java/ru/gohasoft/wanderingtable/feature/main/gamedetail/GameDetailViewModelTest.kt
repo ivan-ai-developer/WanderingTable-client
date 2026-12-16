@@ -21,6 +21,12 @@ import ru.gohasoft.wanderingtable.feature.main.fake.FakeGameEventRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeGameRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeRouter
 import ru.gohasoft.wanderingtable.feature.main.fake.TestGameEvents
+import ru.gohasoft.wanderingtable.feature.main.screen.gamedetail.GameDetailScreen
+import ru.gohasoft.wanderingtable.feature.main.screen.gamedetail.GameDetailViewModel
+import ru.gohasoft.wanderingtable.feature.main.screen.gamedetail.GameDetailAction
+import ru.gohasoft.wanderingtable.feature.main.screen.gamedetail.GameDetailEvent
+import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventType
+import assertk.assertions.isNull
 
 class GameDetailViewModelTest {
 
@@ -147,6 +153,31 @@ class GameDetailViewModelTest {
 
         assertThat(viewModel.state.value.error).isNotNull()
         assertThat(viewModel.state.value.isLoaded).isEqualTo(false)
+    }
+
+    @Test
+    fun `competition detail keeps the event title and omits a missing start time`() = runTest {
+        for (type in listOf(GameEventType.SINGLE_TOURNAMENT, GameEventType.CHAMPIONSHIP, GameEventType.LEAGUE)) {
+            gameEventRepository.getEventResult = Result.Success(
+                TestGameEvents.event(type = type, startsAt = null).copy(title = "Club competition"),
+            )
+            val state = createViewModel().state.value
+            assertThat(state.title).isEqualTo("Club competition")
+            assertThat(state.isCompetition).isEqualTo(true)
+            assertThat(state.dateTimeLabel).isNull()
+            assertThat(state.skillLabel).isNull()
+            assertThat(state.eventTypeLabel).isNotNull()
+        }
+    }
+
+    @Test
+    fun `resuming an open detail reloads participants after a notification`() = runTest {
+        gameEventRepository.getEventResult = Result.Success(TestGameEvents.event(participantsCount = 1))
+        val viewModel = createViewModel()
+        viewModel.onEvent(GameDetailEvent.OnResume)
+        gameEventRepository.getEventResult = Result.Success(TestGameEvents.event(participantsCount = 2))
+        viewModel.onEvent(GameDetailEvent.OnResume)
+        assertThat(viewModel.state.value.participantInitials.size).isEqualTo(2)
     }
 
     private fun createViewModel() = GameDetailViewModel(

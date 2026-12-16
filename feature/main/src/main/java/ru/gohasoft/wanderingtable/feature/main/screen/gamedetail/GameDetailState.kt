@@ -11,10 +11,12 @@ import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource
 internal data class GameDetailState(
     val isLoading: Boolean = true,
     val title: String = "",
+    val eventTypeLabel: TextResource? = null,
+    val isCompetition: Boolean = false,
     val hostLine: TextResource? = null,
     val hostInitials: String = "?",
     val skillLabel: TextResource? = null,
-    val dateTimeLabel: String = "",
+    val dateTimeLabel: String? = null,
     val locationLabel: TextResource? = null,
     val playersLabel: TextResource? = null,
     val participantInitials: List<String> = emptyList(),

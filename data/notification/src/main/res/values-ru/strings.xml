@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="push_channel_name">Новости клуба</string>
+    <string name="push_channel_description">Новости и объявления клуба.</string>
+    <string name="push_channel_reminders">Напоминания о партиях</string>
+    <string name="push_channel_opponents">Найденные оппоненты</string>
+    <string name="push_channel_game">Игра %1$s</string>
+</resources>

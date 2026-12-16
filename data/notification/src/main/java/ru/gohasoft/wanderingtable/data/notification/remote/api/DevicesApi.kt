@@ -1,10 +1,10 @@
-package ru.gohasoft.wanderingtable.data.main.remote.api
+package ru.gohasoft.wanderingtable.data.notification.remote.api
 
 import retrofit2.http.Body
 import retrofit2.http.HTTP
 import retrofit2.http.PUT
-import ru.gohasoft.wanderingtable.data.main.remote.dto.DeviceDto
-import ru.gohasoft.wanderingtable.data.main.remote.dto.DeviceTokenRequestDto
+import ru.gohasoft.wanderingtable.data.notification.remote.dto.DeviceDto
+import ru.gohasoft.wanderingtable.data.notification.remote.dto.DeviceTokenRequestDto
 
 internal interface DevicesApi {
 

@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -39,6 +40,7 @@ fun MenuRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     destructive: Boolean = false,
+    endIcon: ImageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight
 ) {
     val clickable = Modifier.clickable(
         interactionSource = remember { MutableInteractionSource() },
@@ -71,7 +73,7 @@ fun MenuRow(
         )
         if (!destructive) {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                imageVector = endIcon,
                 contentDescription = null,
                 tint = MaterialTheme.extendedColors.caption,
             )

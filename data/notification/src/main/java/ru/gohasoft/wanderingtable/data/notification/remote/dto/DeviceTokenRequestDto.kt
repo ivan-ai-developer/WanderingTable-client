@@ -1,4 +1,4 @@
-package ru.gohasoft.wanderingtable.data.main.remote.dto
+package ru.gohasoft.wanderingtable.data.notification.remote.dto
 
 import kotlinx.serialization.Serializable
 

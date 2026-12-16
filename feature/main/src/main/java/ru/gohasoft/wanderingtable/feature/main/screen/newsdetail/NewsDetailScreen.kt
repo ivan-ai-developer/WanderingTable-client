@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.serialization.Serializable
 import ru.gohasoft.wanderingtable.core.presentation.navigation.screen.compose.ComposableScreen
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource
@@ -41,6 +42,10 @@ internal data class NewsDetailScreen(val newsId: String) : ComposableScreen() {
         val viewModel = hiltViewModel<NewsDetailViewModel, NewsDetailViewModel.Factory>(
             creationCallback = { factory -> factory.create(this) }
         )
+        LifecycleResumeEffect(viewModel) {
+            viewModel.onEvent(NewsDetailEvent.OnResume)
+            onPauseOrDispose { }
+        }
         MviContent(viewModel) { state ->
             NewsDetailContent(state, ::onEvent)
         }

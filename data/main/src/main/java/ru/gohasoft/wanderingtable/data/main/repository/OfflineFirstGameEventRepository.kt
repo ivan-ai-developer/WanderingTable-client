@@ -27,26 +27,33 @@ internal class OfflineFirstGameEventRepository @Inject constructor(
     private val localDataSource: LocalDataSource,
 ) : GameEventRepository {
 
-    override fun getEvents(status: GameEventStatus?): Flow<Result<List<GameEvent>>> {
-        val scope = LocalDataSource.clubScope(status?.name)
-        return ResultFlow.offlineFirst(
-            query = { localDataSource.getEvents(scope) },
-            fetch = { remoteDataSource.getEvents(status?.name).toGameEvents() },
-            saveFetchResult = { fetched, _ -> localDataSource.saveEvents(scope, fetched) },
-        )
-    }
+    override fun getEvents(status: GameEventStatus?): Flow<Result<List<GameEvent>>> =
+        observeSchedule(LocalDataSource.clubScope(status?.name)) {
+            remoteDataSource.getEvents(status?.name).toGameEvents()
+        }
 
     override fun getEvent(eventId: String): Flow<Result<GameEvent>> =
         ResultFlow.onlineOnly { remoteDataSource.getEvent(eventId).toGameEvent() }
 
-    override fun getUserGames(userId: String): Flow<Result<List<GameEvent>>> {
-        val scope = LocalDataSource.userScope(userId)
-        return ResultFlow.offlineFirst(
+    override fun getUserGames(userId: String): Flow<Result<List<GameEvent>>> =
+        observeSchedule(LocalDataSource.userScope(userId)) {
+            remoteDataSource.getUserGames(userId).toGameEvents()
+        }
+
+    private fun observeSchedule(
+        scope: String,
+        fetch: suspend () -> List<GameEvent>,
+    ): Flow<Result<List<GameEvent>>> =
+        ResultFlow.offlineFirst(
             query = { localDataSource.getEvents(scope) },
-            fetch = { remoteDataSource.getUserGames(userId).toGameEvents() },
-            saveFetchResult = { fetched, _ -> localDataSource.saveEvents(scope, fetched) },
+            fetch = {
+                val knownIds = localDataSource.getCachedEventIds(scope)
+                fetch() to knownIds
+            },
+            saveFetchResult = { (events, knownIds), _ ->
+                localDataSource.saveEvents(scope, events, knownIds)
+            },
         )
-    }
 
     override fun createRegularGame(
         gameId: String,
@@ -57,17 +64,19 @@ internal class OfflineFirstGameEventRepository @Inject constructor(
         minParticipants: Int,
         maxParticipants: Int,
     ): Flow<Result<GameEvent>> = ResultFlow.onlineOnly {
-        remoteDataSource.createRegularGame(
+        val event = remoteDataSource.createRegularGame(
             CreateRegularGameRequestDto(
                 gameId = gameId,
                 title = title,
-                description = description,
+                description = description.orEmpty(),
                 startsAt = startsAt.toString(),
                 durationMinutes = durationMinutes,
                 minParticipants = minParticipants,
                 maxParticipants = maxParticipants,
             )
         ).toGameEvent()
+        localDataSource.cacheCreatedEvent(event)
+        event
     }
 
     override fun join(eventId: String): Flow<Result<GameEvent>> =

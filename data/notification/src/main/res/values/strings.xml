@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="push_channel_name">Club updates</string>
+    <string name="push_channel_description">Club news and announcements.</string>
+    <string name="push_channel_reminders">Game reminders</string>
+    <string name="push_channel_opponents">Opponent matches</string>
+    <string name="push_channel_game">Game %1$s</string>
+</resources>

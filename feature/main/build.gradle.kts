@@ -13,8 +13,9 @@ dependencies {
     implementation(project(":core:domain"))
     implementation(project(":core:presentation"))
     implementation(project(":core:uikit"))
-    // For the POST_NOTIFICATIONS runtime prompt on the Notifications screen.
+    // For the runtime permission prompt in notification settings.
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.core.ktx)
 
     testImplementation(libs.junit.jupiter.api)
     testImplementation(libs.junit.jupiter.params)

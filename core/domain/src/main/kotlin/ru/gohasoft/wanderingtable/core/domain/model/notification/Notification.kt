@@ -13,4 +13,5 @@ data class Notification(
     val createdAt: Instant,
     val isRead: Boolean,
     val type: NotificationType,
+    val target: NotificationTarget? = null,
 )

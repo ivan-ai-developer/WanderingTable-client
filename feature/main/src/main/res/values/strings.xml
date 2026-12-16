@@ -152,7 +152,7 @@
     <string name="notification_settings_push_title">Push notifications</string>
     <string name="notification_settings_push_subtitle">Turn all app notifications on or off</string>
     <string name="notification_settings_section_activity">Activity</string>
-    <string name="notification_settings_invites">Game invites &amp; opponent matches</string>
+    <string name="notification_settings_opponent_matches">Opponent matches</string>
     <string name="notification_settings_news">Club news &amp; announcements</string>
     <string name="notification_settings_reminders">Game &amp; table reminders</string>
     <string name="notification_settings_section_watched">Notify me when someone opens a request for</string>
@@ -202,4 +202,25 @@
     <string name="profile_menu_club_membership">Club Membership</string>
     <string name="profile_menu_log_out">Log Out</string>
     <string name="profile_not_available_yet">Not available yet.</string>
+    <string name="notification_settings_remove_game">Remove game</string>
+    <string name="notification_settings_remove_game_message">Remove %1$s from your watched games?</string>
+    <string name="notification_settings_remove_action">Remove</string>
+    <string name="notification_settings_permission_title">Allow push notifications</string>
+    <string name="notification_settings_permission_message">To receive push notifications, allow them in the app’s Android notification settings.</string>
+    <string name="notification_settings_open_settings">Settings</string>
+    <string name="notification_settings_enable_channel">Enable channel</string>
+    <string name="notification_settings_disable_channel">Disable channel</string>
+    <string name="notification_settings_channel_message">Open Android settings to change notifications for “%1$s”. The switch will update when you return.</string>
+    <string name="notification_settings_skip">Skip</string>
+    <string name="event_type_tournament_game">Tournament game</string>
+    <string name="event_type_tournament">Tournament</string>
+    <string name="event_type_championship">Championship</string>
+    <string name="event_type_league">League</string>
+    <string name="event_detail_join">Join Event</string>
+    <string name="event_detail_leave">Leave Event</string>
+    <string name="event_detail_cancel">Cancel Event</string>
+    <string name="event_detail_no_action">This event is closed for changes.</string>
+    <string name="event_detail_joined">You joined the event.</string>
+    <string name="event_detail_left">You left the event.</string>
+    <string name="event_detail_cancelled">Event cancelled.</string>
 </resources>

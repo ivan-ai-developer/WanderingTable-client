@@ -10,6 +10,7 @@ import ru.gohasoft.wanderingtable.data.main.local.db.dao.ProfileDao
 import ru.gohasoft.wanderingtable.data.main.local.dbo.CachedProfileDbo
 import ru.gohasoft.wanderingtable.data.main.local.dbo.GameDbo
 import ru.gohasoft.wanderingtable.data.main.local.dbo.GameEventDbo
+import ru.gohasoft.wanderingtable.data.main.local.dbo.GameEventScopeDbo
 import ru.gohasoft.wanderingtable.data.main.local.dbo.NewsItemDbo
 
 /**
@@ -23,10 +24,11 @@ import ru.gohasoft.wanderingtable.data.main.local.dbo.NewsItemDbo
     entities = [
         GameDbo::class,
         GameEventDbo::class,
+        GameEventScopeDbo::class,
         NewsItemDbo::class,
         CachedProfileDbo::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)

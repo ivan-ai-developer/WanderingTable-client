@@ -152,7 +152,7 @@
     <string name="notification_settings_push_title">Пуш-уведомления</string>
     <string name="notification_settings_push_subtitle">Включить или выключить все уведомления</string>
     <string name="notification_settings_section_activity">Активность</string>
-    <string name="notification_settings_invites">Приглашения и найденные оппоненты</string>
+    <string name="notification_settings_opponent_matches">Найденные оппоненты</string>
     <string name="notification_settings_news">Новости и объявления клуба</string>
     <string name="notification_settings_reminders">Напоминания о партиях</string>
     <string name="notification_settings_section_watched">Сообщать, когда создают заявку на</string>
@@ -202,4 +202,25 @@
     <string name="profile_menu_club_membership">Членство в клубе</string>
     <string name="profile_menu_log_out">Выйти</string>
     <string name="profile_not_available_yet">Пока недоступно.</string>
+    <string name="notification_settings_remove_game">Удалить игру</string>
+    <string name="notification_settings_remove_game_message">Удалить «%1$s» из списка отслеживаемых игр?</string>
+    <string name="notification_settings_remove_action">Удалить</string>
+    <string name="notification_settings_permission_title">Разрешить пуш-уведомления</string>
+    <string name="notification_settings_permission_message">Чтобы получать пуш-уведомления, разрешите их в системных настройках уведомлений приложения.</string>
+    <string name="notification_settings_open_settings">Настройки</string>
+    <string name="notification_settings_enable_channel">Включить канал</string>
+    <string name="notification_settings_disable_channel">Выключить канал</string>
+    <string name="notification_settings_channel_message">Откройте настройки Android, чтобы изменить уведомления канала «%1$s». Переключатель обновится после возвращения.</string>
+    <string name="notification_settings_skip">Пропустить</string>
+    <string name="event_type_tournament_game">Турнирная партия</string>
+    <string name="event_type_tournament">Турнир</string>
+    <string name="event_type_championship">Чемпионат</string>
+    <string name="event_type_league">Лига</string>
+    <string name="event_detail_join">Присоединиться к событию</string>
+    <string name="event_detail_leave">Покинуть событие</string>
+    <string name="event_detail_cancel">Отменить событие</string>
+    <string name="event_detail_no_action">Изменения в этом событии недоступны.</string>
+    <string name="event_detail_joined">Вы присоединились к событию.</string>
+    <string name="event_detail_left">Вы покинули событие.</string>
+    <string name="event_detail_cancelled">Событие отменено.</string>
 </resources>

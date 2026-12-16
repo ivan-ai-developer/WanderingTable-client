@@ -15,6 +15,7 @@ import ru.gohasoft.wanderingtable.core.domain.firstSuccessOrErrorData
 import ru.gohasoft.wanderingtable.core.domain.firstSuccessOrErrorResult
 import ru.gohasoft.wanderingtable.core.domain.model.event.GameEvent
 import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventStatus
+import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventType
 import ru.gohasoft.wanderingtable.core.domain.repository.AuthRepository
 import ru.gohasoft.wanderingtable.core.domain.repository.GameEventRepository
 import ru.gohasoft.wanderingtable.core.domain.repository.GameRepository
@@ -56,12 +57,18 @@ internal class GameDetailViewModel @AssistedInject constructor(
     private val _state = MutableStateFlow(GameDetailState())
     override val state: StateFlow<GameDetailState> = _state.asStateFlow()
 
+    private var hasResumed = false
+
     init {
         load()
     }
 
     override fun onEvent(event: GameDetailEvent) {
         when (event) {
+            GameDetailEvent.OnResume -> {
+                if (hasResumed && !_state.value.isLoading && !_state.value.isActionInProgress) load()
+                hasResumed = true
+            }
             OnBackClick -> router.execute(Back())
             OnPrimaryActionClick -> runPrimaryAction()
             OnRetryClick -> load()
@@ -90,12 +97,22 @@ internal class GameDetailViewModel @AssistedInject constructor(
     }
 
     private fun GameEvent.toDetailState(userId: String?, gameName: String?): GameDetailState {
+        val isCompetition = type == GameEventType.SINGLE_TOURNAMENT ||
+            type == GameEventType.CHAMPIONSHIP || type == GameEventType.LEAGUE
         val isCreator = creatorId == userId
         val isParticipant = userId != null && participants?.contains(userId) == true
         val isOpen = status == GameEventStatus.PLANNED
         return GameDetailState(
             isLoading = false,
-            title = gameName ?: title,
+            title = if (isCompetition) title else gameName ?: title,
+            isCompetition = isCompetition,
+            eventTypeLabel = when (type) {
+                GameEventType.REGULAR_GAME -> null
+                GameEventType.TOURNAMENT_GAME -> StringResource(R.string.event_type_tournament_game)
+                GameEventType.SINGLE_TOURNAMENT -> StringResource(R.string.event_type_tournament)
+                GameEventType.CHAMPIONSHIP -> StringResource(R.string.event_type_championship)
+                GameEventType.LEAGUE -> StringResource(R.string.event_type_league)
+            },
             hostLine = if (isCreator) {
                 StringResource(R.string.games_hosted_by_you)
             } else {
@@ -103,8 +120,8 @@ internal class GameDetailViewModel @AssistedInject constructor(
             },
             // Ids are all the server gives for other members, so avatars stay anonymous.
             hostInitials = if (isCreator) "ME" else "?",
-            skillLabel = StringResource(R.string.games_skill_any),
-            dateTimeLabel = (startsAt ?: createdAt).toDateTimeLabel(),
+            skillLabel = if (isCompetition) null else StringResource(R.string.games_skill_any),
+            dateTimeLabel = startsAt?.toDateTimeLabel(),
             // The server models no table or venue for a play; the club is the only location.
             locationLabel = StringResource(R.string.game_detail_location_club),
             playersLabel = StringResource(
@@ -154,10 +171,20 @@ internal class GameDetailViewModel @AssistedInject constructor(
         }
     }
 
-    private fun GameDetailAction.successMessage(): TextResource = when (this) {
-        GameDetailAction.JOIN -> StringResource(R.string.games_joined_message)
-        GameDetailAction.LEAVE -> StringResource(R.string.game_detail_left_message)
-        else -> StringResource(R.string.game_detail_cancelled_message)
+    private fun GameDetailAction.successMessage(): TextResource {
+        if (_state.value.isCompetition) {
+            val resource = when (this) {
+                GameDetailAction.JOIN -> R.string.event_detail_joined
+                GameDetailAction.LEAVE -> R.string.event_detail_left
+                else -> R.string.event_detail_cancelled
+            }
+            return StringResource(resource)
+        }
+        return when (this) {
+            GameDetailAction.JOIN -> StringResource(R.string.games_joined_message)
+            GameDetailAction.LEAVE -> StringResource(R.string.game_detail_left_message)
+            else -> StringResource(R.string.game_detail_cancelled_message)
+        }
     }
 
     private fun showSnackbar(message: TextResource) {

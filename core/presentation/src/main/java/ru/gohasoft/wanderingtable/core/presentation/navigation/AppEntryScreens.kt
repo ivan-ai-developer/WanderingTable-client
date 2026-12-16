@@ -1,6 +1,7 @@
 package ru.gohasoft.wanderingtable.core.presentation.navigation
 
 import ru.gohasoft.wanderingtable.core.presentation.navigation.screen.compose.ComposableScreen
+import ru.gohasoft.wanderingtable.core.domain.model.notification.NotificationTarget
 
 /**
  * Resolves the app's cross-feature entry points. Feature modules must never depend on each
@@ -15,4 +16,6 @@ interface AppEntryScreens {
 
     /** The screen shown when there is no active session. */
     fun login(): ComposableScreen
+
+    fun notificationDetails(target: NotificationTarget): ComposableScreen
 }

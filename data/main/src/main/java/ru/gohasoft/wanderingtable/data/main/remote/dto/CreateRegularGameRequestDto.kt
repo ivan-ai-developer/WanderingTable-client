@@ -10,7 +10,7 @@ import kotlinx.serialization.Serializable
 internal data class CreateRegularGameRequestDto(
     val gameId: String,
     val title: String,
-    val description: String?,
+    val description: String,
     val startsAt: String,
     val durationMinutes: Int,
     val minParticipants: Int,

@@ -2,14 +2,12 @@ package ru.gohasoft.wanderingtable.data.main.remote
 
 import javax.inject.Inject
 import ru.gohasoft.wanderingtable.core.data.datasource.withErrorHandling
-import ru.gohasoft.wanderingtable.data.main.remote.api.DevicesApi
 import ru.gohasoft.wanderingtable.data.main.remote.api.EventsApi
 import ru.gohasoft.wanderingtable.data.main.remote.api.GamesApi
 import ru.gohasoft.wanderingtable.data.main.remote.api.NotesApi
 import ru.gohasoft.wanderingtable.data.main.remote.api.UsersApi
 import ru.gohasoft.wanderingtable.data.main.remote.dto.CreateGameRequestDto
 import ru.gohasoft.wanderingtable.data.main.remote.dto.CreateRegularGameRequestDto
-import ru.gohasoft.wanderingtable.data.main.remote.dto.DeviceTokenRequestDto
 import ru.gohasoft.wanderingtable.data.main.remote.dto.EventDto
 import ru.gohasoft.wanderingtable.data.main.remote.dto.GameDto
 import ru.gohasoft.wanderingtable.data.main.remote.dto.NoteDto
@@ -29,7 +27,6 @@ internal class RemoteDataSource @Inject constructor(
     private val eventsApi: EventsApi,
     private val notesApi: NotesApi,
     private val usersApi: UsersApi,
-    private val devicesApi: DevicesApi,
 ) {
 
     suspend fun getGames(query: String?): PageDto<GameDto> =
@@ -57,7 +54,15 @@ internal class RemoteDataSource @Inject constructor(
 
     suspend fun cancelEvent(eventId: String): EventDto = withErrorHandling { eventsApi.cancel(eventId) }
 
-    suspend fun getNews(): PageDto<NoteDto> = withErrorHandling { notesApi.getNews() }
+    suspend fun getNews(): List<NoteDto> = withErrorHandling {
+        val firstPage = notesApi.getNews()
+        buildList {
+            addAll(firstPage.content)
+            for (page in 1 until firstPage.totalPages) {
+                addAll(notesApi.getNews(page = page).content)
+            }
+        }.distinctBy(NoteDto::id)
+    }
 
     suspend fun upsertNews(newsId: String?, title: String, content: String): NoteDto =
         withErrorHandling { notesApi.upsertNews(UpsertNoteRequestDto(newsId, title, content)) }
@@ -73,12 +78,4 @@ internal class RemoteDataSource @Inject constructor(
 
     suspend fun updateRoles(userId: String, roles: List<String>): UserDto =
         withErrorHandling { usersApi.updateRoles(userId, UpdateRolesRequestDto(roles)) }
-
-    /** The echoed device record carries nothing the app needs — only the round trip matters. */
-    suspend fun registerDevice(token: String) {
-        withErrorHandling { devicesApi.register(DeviceTokenRequestDto(token)) }
-    }
-
-    suspend fun unregisterDevice(token: String) =
-        withErrorHandling { devicesApi.unregister(DeviceTokenRequestDto(token)) }
 }
