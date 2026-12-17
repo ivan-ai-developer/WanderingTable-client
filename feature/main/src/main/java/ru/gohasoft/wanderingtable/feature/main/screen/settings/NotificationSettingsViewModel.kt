@@ -38,9 +38,6 @@ import ru.gohasoft.wanderingtable.feature.main.screen.settings.NotificationSetti
 import ru.gohasoft.wanderingtable.feature.main.screen.settings.NotificationSettingsEvent.OnPushEnabledChanged
 import ru.gohasoft.wanderingtable.feature.main.screen.settings.NotificationSettingsEvent.OnSystemSettingsChanged
 import ru.gohasoft.wanderingtable.feature.main.screen.settings.NotificationSettingsEvent.OnWatchedGameChanged
-import ru.gohasoft.wanderingtable.feature.main.screen.settings.NotificationSettingsEvent.OnWatchedGameRemovalConfirmed
-import ru.gohasoft.wanderingtable.feature.main.screen.settings.NotificationSettingsEvent.OnWatchedGameRemovalDismissed
-import ru.gohasoft.wanderingtable.feature.main.screen.settings.NotificationSettingsEvent.OnWatchedGameRemoved
 
 @HiltViewModel
 internal class NotificationSettingsViewModel @Inject constructor(
@@ -54,6 +51,7 @@ internal class NotificationSettingsViewModel @Inject constructor(
     override val state: StateFlow<NotificationSettingsState> = _state.asStateFlow()
 
     private var catalogue: List<Game> = emptyList()
+    private var pendingGame: Game? = null
     private lateinit var channels: NotificationChannelSettings
     private val settingsMutex = Mutex()
 
@@ -66,10 +64,10 @@ internal class NotificationSettingsViewModel @Inject constructor(
         when (event) {
             OnBackClick -> router.execute(Back())
             is OnPushEnabledChanged -> {
-                when {
-                    !event.enabled || _state.value.canPostNotifications ->
-                        update { it.copy(pushEnabled = event.enabled) }
-                    else -> emitEffect(NotificationSettingsEffect.CheckPermissionHistory)
+                if (event.enabled) {
+                    emitEffect(NotificationSettingsEffect.CheckPermissionHistory)
+                } else {
+                    _state.update { it.copy(isPermissionSettingsDialogVisible = true) }
                 }
             }
 
@@ -81,16 +79,13 @@ internal class NotificationSettingsViewModel @Inject constructor(
                 }
             }
 
-            is OnPermissionResult -> {
-                update { it.copy(pushEnabled = event.granted) }
+            is OnPermissionResult, is OnAppSettingsReturned -> refreshChannels()
+            NotificationSettingsEvent.OnChannelSettingsReturned -> {
+                val game = pendingGame
+                pendingGame = null
                 refreshChannels()
+                if (game != null && gameChannel(game).enabled) watch(game.id)
             }
-
-            is OnAppSettingsReturned -> {
-                if (event.notificationsEnabled) update { it.copy(pushEnabled = true) }
-                refreshChannels()
-            }
-
             OnSystemSettingsChanged -> refreshChannels()
             is OnGameInvitesChanged -> requestChannelChange(channels.opponents, event.enabled)
             is OnClubNewsChanged -> requestChannelChange(channels.clubNews, event.enabled)
@@ -99,7 +94,10 @@ internal class NotificationSettingsViewModel @Inject constructor(
                 requestChannelChange(it, event.enabled)
             }
 
-            OnChannelSettingsDismissed -> _state.update { it.copy(channelSettingsDialog = null) }
+            OnChannelSettingsDismissed -> {
+                pendingGame = null
+                _state.update { it.copy(channelSettingsDialog = null) }
+            }
             OnChannelSettingsConfirmed -> {
                 val channel = _state.value.channelSettingsDialog?.channel ?: return
                 _state.update { it.copy(channelSettingsDialog = null) }
@@ -110,22 +108,13 @@ internal class NotificationSettingsViewModel @Inject constructor(
             OnGamePickerDismissed -> _state.update { it.copy(isGamePickerVisible = false) }
             is OnGamePicked -> {
                 _state.update { it.copy(isGamePickerVisible = false) }
-                update { it.copy(watchedGameIds = it.watchedGameIds + event.gameId) }
-            }
-
-            is OnWatchedGameRemoved -> _state.update { current ->
-                current.copy(gamePendingRemoval = current.watchedGames.find { it.id == event.gameId })
-            }
-
-            OnWatchedGameRemovalDismissed -> _state.update { it.copy(gamePendingRemoval = null) }
-            OnWatchedGameRemovalConfirmed -> {
-                val game = _state.value.gamePendingRemoval ?: return
-                _state.update { it.copy(gamePendingRemoval = null) }
-                update {
-                    it.copy(
-                        watchedGameIds = it.watchedGameIds - game.id,
-                        mutedGameIds = it.mutedGameIds - game.id,
-                    )
+                val game = catalogue.find { it.id == event.gameId } ?: return
+                val channel = gameChannel(game)
+                if (channel.enabled) {
+                    watch(game.id)
+                } else {
+                    pendingGame = game
+                    requestChannelChange(channel, true)
                 }
             }
 
@@ -140,7 +129,19 @@ internal class NotificationSettingsViewModel @Inject constructor(
         }
     }
 
+    private fun gameChannel(game: Game) =
+        channelProvider.getSettings(mapOf(game.id to game.name)).games.getValue(game.id)
+
+    private fun watch(id: String) {
+        update { it.copy(watchedGameIds = it.watchedGameIds + id) }
+    }
+
     private fun requestChannelChange(channel: NotificationChannelStatus, enable: Boolean) {
+        if (!channels.notificationsEnabled) {
+            pendingGame = null
+            _state.update { it.copy(isPermissionSettingsDialogVisible = true) }
+            return
+        }
         _state.update { it.copy(channelSettingsDialog = ChannelSettingsDialogUi(channel, enable)) }
     }
 
@@ -149,11 +150,19 @@ internal class NotificationSettingsViewModel @Inject constructor(
         _state.update {
             it.copy(
                 canPostNotifications = channels.notificationsEnabled,
-                gameInvites = channels.opponents.enabled,
-                clubNews = channels.clubNews.enabled,
-                gameReminders = channels.gameReminders.enabled,
-                mutedGameIds = channels.games.filterValues { channel -> !channel.enabled }.keys,
+                gameInvites = channels.notificationsEnabled && channels.opponents.enabled,
+                clubNews = channels.notificationsEnabled && channels.clubNews.enabled,
+                gameReminders = channels.notificationsEnabled && channels.gameReminders.enabled,
             )
+        }
+        val blocked = channels.games.filterValues { !it.enabled }.keys
+        if (blocked.isNotEmpty()) {
+            update { settings ->
+                settings.copy(
+                    watchedGameIds = settings.watchedGameIds - blocked,
+                    mutedGameIds = settings.mutedGameIds - blocked,
+                )
+            }
         }
     }
 
@@ -182,7 +191,6 @@ internal class NotificationSettingsViewModel @Inject constructor(
         settings: NotificationSettings,
     ): NotificationSettingsState = copy(
         isLoading = false,
-        pushEnabled = settings.pushEnabled,
         watchedGames = catalogue
             .filter { it.id in settings.watchedGameIds }
             .map { WatchedGameUi(id = it.id, name = it.name) },

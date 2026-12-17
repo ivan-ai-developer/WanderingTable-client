@@ -115,7 +115,6 @@ internal class WanderingTableMessagingService : FirebaseMessagingService() {
     }
 
     private fun NotificationSettings.allows(watchedGameId: String?): Boolean {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !pushEnabled) return false
         return watchedGameId == null || watchedGameId in watchedGameIds
     }
 

@@ -9,7 +9,6 @@ internal data class ChannelSettingsDialogUi(
 
 internal data class NotificationSettingsState(
     val isLoading: Boolean = true,
-    val pushEnabled: Boolean = true,
     val canPostNotifications: Boolean = false,
     val gameInvites: Boolean = true,
     val clubNews: Boolean = true,
@@ -18,8 +17,6 @@ internal data class NotificationSettingsState(
     /** Catalogue entries not yet watched — what the picker offers. */
     val pickableGames: List<WatchedGameUi> = emptyList(),
     val isGamePickerVisible: Boolean = false,
-    val mutedGameIds: Set<String> = emptySet(),
-    val gamePendingRemoval: WatchedGameUi? = null,
     val isPermissionSettingsDialogVisible: Boolean = false,
     val channelSettingsDialog: ChannelSettingsDialogUi? = null,
 )

@@ -13,12 +13,10 @@ internal sealed interface NotificationSettingsEvent {
     data class OnPermissionHistoryReceived(val wasDenied: Boolean) : NotificationSettingsEvent
     data class OnPermissionResult(val granted: Boolean) : NotificationSettingsEvent
     data class OnAppSettingsReturned(val notificationsEnabled: Boolean) : NotificationSettingsEvent
+    data object OnChannelSettingsReturned : NotificationSettingsEvent
     data object OnChannelSettingsDismissed : NotificationSettingsEvent
     data object OnChannelSettingsConfirmed : NotificationSettingsEvent
     data object OnPermissionSettingsDismissed : NotificationSettingsEvent
     data object OnPermissionSettingsConfirmed : NotificationSettingsEvent
-    data object OnWatchedGameRemovalDismissed : NotificationSettingsEvent
-    data object OnWatchedGameRemovalConfirmed : NotificationSettingsEvent
     data class OnWatchedGameChanged(val gameId: String, val enabled: Boolean) : NotificationSettingsEvent
-    data class OnWatchedGameRemoved(val gameId: String) : NotificationSettingsEvent
 }

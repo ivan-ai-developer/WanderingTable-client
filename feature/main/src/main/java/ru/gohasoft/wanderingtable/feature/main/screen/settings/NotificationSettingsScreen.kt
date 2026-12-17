@@ -29,12 +29,8 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -82,9 +78,6 @@ import ru.gohasoft.wanderingtable.feature.main.screen.settings.NotificationSetti
 import ru.gohasoft.wanderingtable.feature.main.screen.settings.NotificationSettingsEvent.OnPushEnabledChanged
 import ru.gohasoft.wanderingtable.feature.main.screen.settings.NotificationSettingsEvent.OnSystemSettingsChanged
 import ru.gohasoft.wanderingtable.feature.main.screen.settings.NotificationSettingsEvent.OnWatchedGameChanged
-import ru.gohasoft.wanderingtable.feature.main.screen.settings.NotificationSettingsEvent.OnWatchedGameRemovalConfirmed
-import ru.gohasoft.wanderingtable.feature.main.screen.settings.NotificationSettingsEvent.OnWatchedGameRemovalDismissed
-import ru.gohasoft.wanderingtable.feature.main.screen.settings.NotificationSettingsEvent.OnWatchedGameRemoved
 
 @Serializable
 internal data object NotificationSettingsScreen : ComposableScreen() {
@@ -120,14 +113,14 @@ private fun NotificationSettingsRoute(viewModel: NotificationSettingsViewModel) 
         ActivityResultContracts.StartActivityForResult(),
     ) {
         val granted = NotificationManagerCompat.from(context).areNotificationsEnabled()
-        if (granted) permissionHistory.edit { remove("denied") }
+        permissionHistory.edit { putBoolean("denied", !granted) }
         viewModel.onEvent(OnAppSettingsReturned(granted))
     }
 
     val channelSettings = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
     ) {
-        viewModel.onEvent(OnSystemSettingsChanged)
+        viewModel.onEvent(NotificationSettingsEvent.OnChannelSettingsReturned)
     }
 
     MviContent(
@@ -229,7 +222,7 @@ private fun NotificationSettingsContent(
                     SettingCard(
                         title = stringResource(R.string.notification_settings_push_title),
                         subtitle = stringResource(R.string.notification_settings_push_subtitle),
-                        checked = state.canPostNotifications && state.pushEnabled,
+                        checked = state.canPostNotifications,
                         onCheckedChange = { onEvent(OnPushEnabledChanged(it)) },
                     )
                 }
@@ -266,16 +259,8 @@ private fun NotificationSettingsContent(
             items(items = state.watchedGames, key = WatchedGameUi::id) { game ->
                 SettingCard(
                     title = game.name,
-                    checked = game.id !in state.mutedGameIds,
+                    checked = state.canPostNotifications,
                     onCheckedChange = { onEvent(OnWatchedGameChanged(game.id, it)) },
-                    trailing = {
-                        IconButton(onClick = { onEvent(OnWatchedGameRemoved(game.id)) }) {
-                            Icon(
-                                Icons.Default.Clear,
-                                contentDescription = stringResource(R.string.notification_settings_remove_game),
-                            )
-                        }
-                    },
                 )
             }
             item(key = "add_game") {
@@ -286,24 +271,6 @@ private fun NotificationSettingsContent(
                 )
             }
         }
-    }
-
-    state.gamePendingRemoval?.let { game ->
-        AlertDialog(
-            onDismissRequest = { onEvent(OnWatchedGameRemovalDismissed) },
-            title = { Text(stringResource(R.string.notification_settings_remove_game)) },
-            text = { Text(stringResource(R.string.notification_settings_remove_game_message, game.name)) },
-            confirmButton = {
-                TextButton(onClick = { onEvent(OnWatchedGameRemovalConfirmed) }) {
-                    Text(stringResource(R.string.notification_settings_remove_action))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { onEvent(OnWatchedGameRemovalDismissed) }) {
-                    Text(stringResource(R.string.main_action_cancel))
-                }
-            },
-        )
     }
 
     state.channelSettingsDialog?.let { dialog ->
@@ -372,7 +339,6 @@ private fun SettingCard(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
-    trailing: @Composable () -> Unit = {},
 ) {
     Row(
         modifier = modifier
@@ -405,7 +371,6 @@ private fun SettingCard(
             checked = checked,
             onCheckedChange = onCheckedChange,
         )
-        trailing()
     }
 }
 

@@ -202,11 +202,8 @@
     <string name="profile_menu_club_membership">Членство в клубе</string>
     <string name="profile_menu_log_out">Выйти</string>
     <string name="profile_not_available_yet">Пока недоступно.</string>
-    <string name="notification_settings_remove_game">Удалить игру</string>
-    <string name="notification_settings_remove_game_message">Удалить «%1$s» из списка отслеживаемых игр?</string>
-    <string name="notification_settings_remove_action">Удалить</string>
-    <string name="notification_settings_permission_title">Разрешить пуш-уведомления</string>
-    <string name="notification_settings_permission_message">Чтобы получать пуш-уведомления, разрешите их в системных настройках уведомлений приложения.</string>
+    <string name="notification_settings_permission_title">Перейти в настройки?</string>
+    <string name="notification_settings_permission_message">Чтобы включить или выключить пуш-уведомления, перейдите в настройки уведомлений приложения в Android.</string>
     <string name="notification_settings_open_settings">Настройки</string>
     <string name="notification_settings_enable_channel">Включить канал</string>
     <string name="notification_settings_disable_channel">Выключить канал</string>

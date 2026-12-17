@@ -100,18 +100,6 @@ class NotificationSettingsViewModelTest {
         assertThat(viewModel.state.value.clubNews).isTrue()
         assertThat(viewModel.state.value.gameReminders).isTrue()
         assertThat(viewModel.state.value.gameInvites).isTrue()
-        assertThat(viewModel.state.value.mutedGameIds).isEmpty()
-
-        channelProvider.blockedGames = setOf("g1")
-        viewModel.onEvent(NotificationSettingsEvent.OnSystemSettingsChanged)
-        assertThat(viewModel.state.value.mutedGameIds).isEqualTo(setOf("g1"))
-        viewModel.onEvent(NotificationSettingsEvent.OnWatchedGameChanged("g1", true))
-        assertThat(viewModel.state.value.channelSettingsDialog?.channel?.id).isEqualTo("game_g1")
-        assertThat(viewModel.state.value.channelSettingsDialog?.enable).isEqualTo(true)
-
-        channelProvider.blockedGames = emptySet()
-        viewModel.onEvent(NotificationSettingsEvent.OnSystemSettingsChanged)
-        assertThat(viewModel.state.value.mutedGameIds).isEmpty()
     }
 
     @Test
@@ -129,7 +117,7 @@ class NotificationSettingsViewModelTest {
     }
 
     @Test
-    fun `first push enable requests permission and persists its result`() = runTest {
+    fun `first push enable requests permission and follows Android`() = runTest {
         channelProvider.notificationsEnabled = false
         val viewModel = createViewModel()
         viewModel.effects.test {
@@ -139,10 +127,9 @@ class NotificationSettingsViewModelTest {
             assertThat(awaitItem()).isEqualTo(NotificationSettingsEffect.RequestPermission)
         }
         viewModel.onEvent(NotificationSettingsEvent.OnPermissionResult(false))
-        assertThat(settingsRepository.settings.value.pushEnabled).isFalse()
+        assertThat(viewModel.state.value.canPostNotifications).isFalse()
         channelProvider.notificationsEnabled = true
         viewModel.onEvent(NotificationSettingsEvent.OnAppSettingsReturned(true))
-        assertThat(settingsRepository.settings.value.pushEnabled).isTrue()
         assertThat(viewModel.state.value.canPostNotifications).isTrue()
     }
 
@@ -157,20 +144,78 @@ class NotificationSettingsViewModelTest {
     }
 
     @Test
-    fun `only confirmed removal puts a watched game back on offer`() = runTest {
+    fun blockedGameCanBeAddedAfterEnablingChannel() = runTest {
         val viewModel = createViewModel()
         viewModel.onEvent(NotificationSettingsEvent.OnGamePicked("g1"))
-        viewModel.onEvent(NotificationSettingsEvent.OnWatchedGameRemoved("g1"))
-        assertThat(settingsRepository.settings.value.watchedGameIds).isEqualTo(setOf("g1"))
-
-        viewModel.onEvent(NotificationSettingsEvent.OnWatchedGameRemovalDismissed)
-        viewModel.onEvent(NotificationSettingsEvent.OnWatchedGameRemovalConfirmed)
-        assertThat(settingsRepository.settings.value.watchedGameIds).isEqualTo(setOf("g1"))
-
-        viewModel.onEvent(NotificationSettingsEvent.OnWatchedGameRemoved("g1"))
-        viewModel.onEvent(NotificationSettingsEvent.OnWatchedGameRemovalConfirmed)
+        channelProvider.blockedGames = setOf("g1")
+        viewModel.onEvent(NotificationSettingsEvent.OnSystemSettingsChanged)
         assertThat(viewModel.state.value.watchedGames).isEmpty()
         assertThat(settingsRepository.settings.value.watchedGameIds).isEmpty()
+        viewModel.onEvent(NotificationSettingsEvent.OnGamePicked("g1"))
+        assertThat(viewModel.state.value.channelSettingsDialog?.enable).isEqualTo(true)
+        viewModel.onEvent(NotificationSettingsEvent.OnChannelSettingsConfirmed)
+        channelProvider.blockedGames = emptySet()
+        viewModel.onEvent(NotificationSettingsEvent.OnChannelSettingsReturned)
+        assertThat(settingsRepository.settings.value.watchedGameIds).isEqualTo(setOf("g1"))
+    }
+
+    @Test
+    fun blockedAppShowsAllChannelsOffAndRoutesToAppSettings() = runTest {
+        channelProvider.notificationsEnabled = false
+        channelProvider.opponentsEnabled = false
+        settingsRepository.settings.value = NotificationSettings(watchedGameIds = setOf("g1"))
+        val viewModel = createViewModel()
+        with(viewModel.state.value) {
+            assertThat(canPostNotifications).isFalse()
+            assertThat(gameInvites).isFalse()
+            assertThat(clubNews).isFalse()
+            assertThat(gameReminders).isFalse()
+            assertThat(watchedGames.map { it.id }).containsExactly("g1")
+        }
+        viewModel.effects.test {
+            listOf(
+                NotificationSettingsEvent.OnGameInvitesChanged(true),
+                NotificationSettingsEvent.OnClubNewsChanged(true),
+                NotificationSettingsEvent.OnGameRemindersChanged(true),
+                NotificationSettingsEvent.OnWatchedGameChanged("g1", true),
+            ).forEach { event ->
+                viewModel.onEvent(event)
+                assertThat(viewModel.state.value.channelSettingsDialog).isNull()
+                assertThat(viewModel.state.value.isPermissionSettingsDialogVisible).isTrue()
+                viewModel.onEvent(NotificationSettingsEvent.OnPermissionSettingsConfirmed)
+                assertThat(awaitItem()).isEqualTo(NotificationSettingsEffect.OpenSystemSettings)
+            }
+        }
+        channelProvider.notificationsEnabled = true
+        viewModel.onEvent(NotificationSettingsEvent.OnSystemSettingsChanged)
+        with(viewModel.state.value) {
+            assertThat(gameInvites).isFalse()
+            assertThat(clubNews).isTrue()
+            assertThat(gameReminders).isTrue()
+            assertThat(watchedGames.map { it.id }).containsExactly("g1")
+        }
+    }
+
+    @Test
+    fun pushOffWaitsForAndroid() = runTest {
+        val viewModel = createViewModel()
+        viewModel.effects.test {
+            viewModel.onEvent(NotificationSettingsEvent.OnPushEnabledChanged(false))
+            assertThat(viewModel.state.value.isPermissionSettingsDialogVisible).isTrue()
+            viewModel.onEvent(NotificationSettingsEvent.OnPermissionSettingsDismissed)
+            assertThat(viewModel.state.value.isPermissionSettingsDialogVisible).isFalse()
+            assertThat(viewModel.state.value.canPostNotifications).isTrue()
+            expectNoEvents()
+
+            viewModel.onEvent(NotificationSettingsEvent.OnPushEnabledChanged(false))
+            expectNoEvents()
+            viewModel.onEvent(NotificationSettingsEvent.OnPermissionSettingsConfirmed)
+            assertThat(awaitItem()).isEqualTo(NotificationSettingsEffect.OpenSystemSettings)
+            assertThat(viewModel.state.value.canPostNotifications).isTrue()
+            channelProvider.notificationsEnabled = false
+            viewModel.onEvent(NotificationSettingsEvent.OnAppSettingsReturned(false))
+            assertThat(viewModel.state.value.canPostNotifications).isFalse()
+        }
     }
 
     private fun createViewModel() = NotificationSettingsViewModel(
