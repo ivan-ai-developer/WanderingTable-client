@@ -6,6 +6,7 @@ import ru.gohasoft.wanderingtable.feature.main.model.NewsItemUi
 
 internal data class HomeState(
     val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
     /** The soonest planned play the user is in, or null when they have none coming up. */
     val nextGame: GameEventUi? = null,
     val news: List<NewsItemUi> = emptyList(),

@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
@@ -94,22 +95,33 @@ private fun GamesScreenContent(
             }
         }
 
-        when {
-            state.isLoading -> LoadingState()
+        PullToRefreshBox(
+            isRefreshing = state.isRefreshing,
+            onRefresh = { onEvent(GamesEvent.OnRefresh) },
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            when {
+                state.isLoading -> LoadingState()
 
-            state.error != null -> MessageState(
-                title = stringResource(R.string.games_error_title),
-                subtitle = state.error.getText(),
-                actionText = stringResource(R.string.main_action_retry),
-                onActionClick = { onEvent(GamesEvent.OnRetryClick) },
-            )
+                state.error != null -> MessageState(
+                    title = stringResource(R.string.games_error_title),
+                    subtitle = state.error.getText(),
+                    actionText = stringResource(R.string.main_action_retry),
+                    onActionClick = { onEvent(GamesEvent.OnRetryClick) },
+                )
 
-            state.visibleGames.isEmpty() -> MessageState(
-                title = stringResource(R.string.games_empty_title),
-                subtitle = stringResource(state.filter.emptySubtitleRes()),
-            )
+                state.visibleGames.isEmpty() -> LazyColumn(Modifier.fillMaxSize()) {
+                    item {
+                        MessageState(
+                            modifier = Modifier.fillParentMaxSize(),
+                            title = stringResource(R.string.games_empty_title),
+                            subtitle = stringResource(state.filter.emptySubtitleRes()),
+                        )
+                    }
+                }
 
-            else -> GamesList(state = state, onEvent = onEvent, contentPadding = contentPadding)
+                else -> GamesList(state = state, onEvent = onEvent, contentPadding = contentPadding)
+            }
         }
     }
 }

@@ -69,6 +69,7 @@ internal class HomeViewModel @Inject constructor(
             OnNextGameClick -> navigateToNextGame()
             is OnNewsClick -> router.execute(Forward(NewsDetailScreen(newsId = event.newsId)))
             OnSeeAllNewsClick -> _state.update { it.copy(showAllNews = true) }
+            HomeEvent.OnRefresh -> if (!_state.value.isRefreshing) load(refresh = true)
             OnRetryClick -> load()
         }
     }
@@ -78,10 +79,10 @@ internal class HomeViewModel @Inject constructor(
         router.execute(Forward(GameDetailScreen(eventId = eventId)))
     }
 
-    private fun load() {
+    private fun load(refresh: Boolean = false) {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
+            _state.update { it.copy(isLoading = !refresh, isRefreshing = refresh, error = null) }
 
             val userId = authRepository.getSession().firstSuccessOrErrorData()?.user?.id
             val myGames = userId
@@ -103,10 +104,16 @@ internal class HomeViewModel @Inject constructor(
      * card out.
      */
     private fun render(userId: String?, digest: Digest) {
+        val pending = digest.games is Result.Loading ||
+            digest.myGames is Result.Loading ||
+            digest.news is Result.Loading
+        if (_state.value.isRefreshing && pending) return
+
         val news = digest.news.data
         if (news == null) {
             _state.update { current ->
                 current.copy(
+                    isRefreshing = false,
                     isLoading = digest.news is Result.Loading,
                     error = (digest.news as? Result.Error)?.error?.toLoadError(),
                 )
@@ -118,6 +125,7 @@ internal class HomeViewModel @Inject constructor(
         val nextGame = digest.myGames.data.orEmpty().toNextGame()
         _state.update { current ->
             current.copy(
+                isRefreshing = false,
                 isLoading = false,
                 error = null,
                 nextGame = nextGame?.toGameEventUi(

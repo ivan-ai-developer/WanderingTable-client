@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -75,17 +76,23 @@ private fun HomeScreenContent(
             bellContentDescription = stringResource(R.string.home_notifications_action),
         )
 
-        when {
-            state.isLoading -> LoadingState()
+        PullToRefreshBox(
+            isRefreshing = state.isRefreshing,
+            onRefresh = { onEvent(HomeEvent.OnRefresh) },
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            when {
+                state.isLoading -> LoadingState()
 
-            state.error != null -> MessageState(
-                title = stringResource(R.string.home_error_title),
-                subtitle = state.error.getText(),
-                actionText = stringResource(R.string.main_action_retry),
-                onActionClick = { onEvent(HomeEvent.OnRetryClick) },
-            )
+                state.error != null -> MessageState(
+                    title = stringResource(R.string.home_error_title),
+                    subtitle = state.error.getText(),
+                    actionText = stringResource(R.string.main_action_retry),
+                    onActionClick = { onEvent(HomeEvent.OnRetryClick) },
+                )
 
-            else -> HomeFeed(state = state, onEvent = onEvent, contentPadding = contentPadding)
+                else -> HomeFeed(state = state, onEvent = onEvent, contentPadding = contentPadding)
+            }
         }
     }
 }

@@ -86,5 +86,9 @@ internal class OfflineFirstGameEventRepository @Inject constructor(
         ResultFlow.onlineOnly { remoteDataSource.leaveEvent(eventId) }
 
     override fun cancel(eventId: String): Flow<Result<GameEvent>> =
-        ResultFlow.onlineOnly { remoteDataSource.cancelEvent(eventId).toGameEvent() }
+        ResultFlow.onlineOnly {
+            val event = remoteDataSource.cancelEvent(eventId).toGameEvent()
+            localDataSource.cacheCancelledEvent(event)
+            event
+        }
 }

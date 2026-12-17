@@ -141,6 +141,22 @@ class HomeViewModelTest {
         assertThat(viewModel.state.value.isLoading).isFalse()
     }
 
+    @Test
+    fun `refresh replaces the schedule and excludes cancelled games`() = runTest {
+        val old = TestGameEvents.event(id = "old")
+        gameEventRepository.userGames = listOf(old)
+        val viewModel = createViewModel()
+        gameEventRepository.userGames = listOf(
+            old.copy(status = GameEventStatus.CANCELLED),
+            TestGameEvents.event(id = "new", startsAt = TestGameEvents.NOW.plusSeconds(7200)),
+        )
+
+        viewModel.onEvent(HomeEvent.OnRefresh)
+
+        assertThat(viewModel.state.value.nextGame?.id).isEqualTo("new")
+        assertThat(viewModel.state.value.isRefreshing).isEqualTo(false)
+    }
+
     private fun createViewModel() = HomeViewModel(
         router = router,
         authRepository = authRepository,

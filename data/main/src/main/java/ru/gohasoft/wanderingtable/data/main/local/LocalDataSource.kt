@@ -54,6 +54,9 @@ internal class LocalDataSource @Inject constructor(
     suspend fun saveEvents(scope: String, events: List<GameEvent>, knownIds: List<String>) =
         gameEventDao.replaceScope(scope, events.map(GameEvent::toGameEventDbo), knownIds)
 
+    suspend fun cacheCancelledEvent(event: GameEvent) =
+        gameEventDao.updateEvent(event.toGameEventDbo())
+
     suspend fun cacheCreatedEvent(event: GameEvent) = gameEventDao.insertCreatedEvent(
         event = event.toGameEventDbo(),
         scopes = listOf(clubScope(null), clubScope(event.status.name), userScope(event.creatorId)),

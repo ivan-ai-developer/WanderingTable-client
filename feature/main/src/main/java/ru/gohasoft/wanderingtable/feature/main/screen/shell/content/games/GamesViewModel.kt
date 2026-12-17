@@ -74,6 +74,7 @@ internal class GamesViewModel @Inject constructor(
             is OnFilterSelected -> _state.update { it.copy(filter = event.filter) }
             is OnGameClick -> router.execute(Forward(GameDetailScreen(eventId = event.eventId)))
             is OnJoinClick -> join(event.eventId)
+            GamesEvent.OnRefresh -> if (!_state.value.isRefreshing) load(refresh = true)
             OnRetryClick -> load()
         }
     }
@@ -83,10 +84,10 @@ internal class GamesViewModel @Inject constructor(
         _state.update { it.copy(filter = filter) }
     }
 
-    private fun load() {
+    private fun load(refresh: Boolean = false) {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
+            _state.update { it.copy(isLoading = !refresh, isRefreshing = refresh, error = null) }
 
             val userId = authRepository.getSession().firstSuccessOrErrorData()?.user?.id
             val myGames = userId
@@ -107,10 +108,16 @@ internal class GamesViewModel @Inject constructor(
      * a missing catalogue just leaves the cards without their game names.
      */
     private fun render(userId: String?, schedule: Schedule) {
+        val pending = schedule.games is Result.Loading ||
+            schedule.myGames is Result.Loading ||
+            schedule.events is Result.Loading
+        if (_state.value.isRefreshing && pending) return
+
         val events = schedule.events.data
         if (events == null) {
             _state.update { current ->
                 current.copy(
+                    isRefreshing = false,
                     isLoading = schedule.events is Result.Loading,
                     error = (schedule.events as? Result.Error)?.error?.toLoadError(),
                 )
@@ -122,10 +129,11 @@ internal class GamesViewModel @Inject constructor(
         val joinedEventIds = schedule.myGames.data.orEmpty().map(GameEvent::id).toSet()
         _state.update { current ->
             current.copy(
+                isRefreshing = false,
                 isLoading = false,
                 error = null,
                 games = events
-                    .filter { it.type == GameEventType.REGULAR_GAME }
+                    .filter { it.type == GameEventType.REGULAR_GAME && it.status == GameEventStatus.PLANNED }
                     .sortedBy { it.startsAt ?: it.createdAt }
                     .map { event ->
                         event.toGameEventUi(

@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test
 import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.domain.exception.NetworkException
 import ru.gohasoft.wanderingtable.core.domain.model.Session
+import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventStatus
 import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventType
 import ru.gohasoft.wanderingtable.core.domain.model.user.User
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeAuthRepository
@@ -155,6 +156,22 @@ class GamesViewModelTest {
         assertThat(viewModel.state.value.error).isNull()
         assertThat(viewModel.state.value.isLoading).isFalse()
         assertThat(viewModel.state.value.games.single().id).isEqualTo("cached")
+    }
+
+    @Test
+    fun `refresh replaces the schedule and excludes cancelled games`() = runTest {
+        val old = TestGameEvents.event(id = "old")
+        gameEventRepository.events = listOf(old)
+        val viewModel = createViewModel()
+        gameEventRepository.events = listOf(
+            old.copy(status = GameEventStatus.CANCELLED),
+            TestGameEvents.event(id = "new", startsAt = TestGameEvents.NOW.plusSeconds(7200)),
+        )
+
+        viewModel.onEvent(GamesEvent.OnRefresh)
+
+        assertThat(viewModel.state.value.games.map { it.id }).containsExactly("new")
+        assertThat(viewModel.state.value.isRefreshing).isEqualTo(false)
     }
 
     private fun createViewModel() = GamesViewModel(

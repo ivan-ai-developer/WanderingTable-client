@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Update
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 import ru.gohasoft.wanderingtable.data.main.local.dbo.GameEventDbo
@@ -22,6 +23,12 @@ internal interface GameEventDao {
         """
     )
     fun observeEvents(scope: String): Flow<List<GameEventDbo>>
+
+    @Query("select id from game_events where status = 'CANCELLED'")
+    suspend fun cancelledIds(): List<String>
+
+    @Update
+    suspend fun updateEvent(event: GameEventDbo)
 
     @Upsert
     suspend fun upsertEvents(events: List<GameEventDbo>)
@@ -45,7 +52,9 @@ internal interface GameEventDao {
     @Transaction
     suspend fun replaceScope(scope: String, events: List<GameEventDbo>, knownIds: List<String>) {
         deleteMemberships(scope, knownIds)
-        upsertEvents(events)
+        // A schedule fetched before cancellation may arrive after the detail response.
+        val cancelled = cancelledIds().toSet()
+        upsertEvents(events.filterNot { it.id in cancelled && it.status == "PLANNED" })
         insertMemberships(events.mapIndexed { position, event ->
             GameEventScopeDbo(scope, event.id, position)
         })

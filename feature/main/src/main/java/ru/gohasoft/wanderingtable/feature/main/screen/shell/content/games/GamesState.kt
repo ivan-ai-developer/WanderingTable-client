@@ -5,6 +5,7 @@ import ru.gohasoft.wanderingtable.feature.main.model.GameEventUi
 
 internal data class GamesState(
     val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
     val filter: GamesFilter = GamesFilter.ALL,
     /** Every planned club play, unfiltered; the chips narrow it in [visibleGames]. */
     val games: List<GameEventUi> = emptyList(),
