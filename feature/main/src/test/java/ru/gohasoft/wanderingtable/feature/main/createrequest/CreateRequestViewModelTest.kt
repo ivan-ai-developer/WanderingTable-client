@@ -18,6 +18,9 @@ import ru.gohasoft.wanderingtable.feature.main.fake.FakeGameEventRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeGameRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeRouter
 import ru.gohasoft.wanderingtable.feature.main.fake.TestGameEvents
+import ru.gohasoft.wanderingtable.feature.main.screen.createrequest.CreateRequestEvent
+import ru.gohasoft.wanderingtable.feature.main.screen.createrequest.CreateRequestViewModel
+import ru.gohasoft.wanderingtable.feature.main.screen.createrequest.SkillLevelUi
 
 class CreateRequestViewModelTest {
 
@@ -57,6 +60,7 @@ class CreateRequestViewModelTest {
     fun `skill level and table stay on the device`() = runTest {
         val viewModel = createViewModel()
         viewModel.onEvent(CreateRequestEvent.OnGameSelected("g1"))
+        viewModel.onEvent(CreateRequestEvent.OnPlayersIncrement)
         viewModel.onEvent(CreateRequestEvent.OnSkillSelected(SkillLevelUi.EXPERT))
         viewModel.onEvent(CreateRequestEvent.OnTablePicked("Table 4"))
         viewModel.onEvent(CreateRequestEvent.OnNoteChanged("Beginners welcome"))
@@ -70,14 +74,30 @@ class CreateRequestViewModelTest {
     }
 
     @Test
-    fun `the seat count posted covers the players needed plus the host`() = runTest {
+    fun `the selected player count includes the host and the game sets the minimum`() = runTest {
         val viewModel = createViewModel()
         viewModel.onEvent(CreateRequestEvent.OnGameSelected("g1"))
-        viewModel.onEvent(CreateRequestEvent.OnPlayersIncrement)
+        repeat(2) { viewModel.onEvent(CreateRequestEvent.OnPlayersIncrement) }
 
         viewModel.onEvent(CreateRequestEvent.OnSubmitClick)
 
-        assertThat(gameEventRepository.createdRequests.single().maxParticipants).isEqualTo(3)
+        val posted = gameEventRepository.createdRequests.single()
+        assertThat(posted.minParticipants).isEqualTo(2)
+        assertThat(posted.maxParticipants).isEqualTo(3)
+    }
+
+    @Test
+    fun `a player count below the game minimum keeps the draft and posts nothing`() = runTest {
+        val savedStateHandle = SavedStateHandle()
+        val viewModel = createViewModel(savedStateHandle)
+        viewModel.onEvent(CreateRequestEvent.OnGameSelected("g1"))
+        viewModel.onEvent(CreateRequestEvent.OnNoteChanged("Bring snacks"))
+
+        viewModel.onEvent(CreateRequestEvent.OnSubmitClick)
+
+        assertThat(gameEventRepository.createdRequests).isEmpty()
+        assertThat(viewModel.state.value.formError).isNotNull()
+        assertThat(savedStateHandle.get<String>("draft_note")).isEqualTo("Bring snacks")
     }
 
     @Test
@@ -121,10 +141,12 @@ class CreateRequestViewModelTest {
         val savedStateHandle = SavedStateHandle()
         val viewModel = createViewModel(savedStateHandle)
         viewModel.onEvent(CreateRequestEvent.OnGameSelected("g1"))
+        viewModel.onEvent(CreateRequestEvent.OnPlayersIncrement)
         viewModel.onEvent(CreateRequestEvent.OnNoteChanged("Bring snacks"))
 
         viewModel.onEvent(CreateRequestEvent.OnSubmitClick)
 
+        assertThat(gameEventRepository.createdRequests.single().maxParticipants).isEqualTo(2)
         assertThat(savedStateHandle.get<String>("draft_note")).isNull()
     }
 

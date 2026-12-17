@@ -27,6 +27,8 @@ import ru.gohasoft.wanderingtable.feature.main.fake.FakeDeviceRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakePushTokenProvider
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeRouter
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeUserRepository
+import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.profile.ProfileEvent
+import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.profile.ProfileViewModel
 
 class ProfileViewModelTest {
 

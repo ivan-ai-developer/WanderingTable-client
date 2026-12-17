@@ -20,6 +20,8 @@ import ru.gohasoft.wanderingtable.core.domain.model.user.Role
 import ru.gohasoft.wanderingtable.core.domain.model.user.User
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeRouter
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeUserRepository
+import ru.gohasoft.wanderingtable.feature.main.screen.clubadmin.ClubAdminEvent
+import ru.gohasoft.wanderingtable.feature.main.screen.clubadmin.ClubAdminViewModel
 
 class ClubAdminViewModelTest {
 

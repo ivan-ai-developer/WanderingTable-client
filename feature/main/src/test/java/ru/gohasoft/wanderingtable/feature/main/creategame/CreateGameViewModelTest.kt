@@ -19,6 +19,9 @@ import ru.gohasoft.wanderingtable.core.domain.exception.NetworkException
 import ru.gohasoft.wanderingtable.core.domain.model.game.GameResultType
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeGameRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeRouter
+import ru.gohasoft.wanderingtable.feature.main.screen.creategame.CreateGameEvent
+import ru.gohasoft.wanderingtable.feature.main.screen.creategame.CreateGameState
+import ru.gohasoft.wanderingtable.feature.main.screen.creategame.CreateGameViewModel
 
 class CreateGameViewModelTest {
 

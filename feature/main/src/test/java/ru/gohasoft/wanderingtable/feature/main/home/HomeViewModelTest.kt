@@ -25,6 +25,8 @@ import ru.gohasoft.wanderingtable.feature.main.fake.FakeGameRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeNewsRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeRouter
 import ru.gohasoft.wanderingtable.feature.main.fake.TestGameEvents
+import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.home.HomeEvent
+import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.home.HomeViewModel
 
 class HomeViewModelTest {
 

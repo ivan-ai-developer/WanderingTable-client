@@ -25,6 +25,9 @@ import ru.gohasoft.wanderingtable.feature.main.fake.FakeGameEventRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeGameRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeRouter
 import ru.gohasoft.wanderingtable.feature.main.fake.TestGameEvents
+import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.games.GamesEvent
+import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.games.GamesFilter
+import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.games.GamesViewModel
 
 class GamesViewModelTest {
 

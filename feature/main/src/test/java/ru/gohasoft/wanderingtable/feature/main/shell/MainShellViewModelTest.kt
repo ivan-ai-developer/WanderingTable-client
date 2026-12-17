@@ -25,6 +25,9 @@ import ru.gohasoft.wanderingtable.feature.main.fake.FakeNotificationRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakePushTokenProvider
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeRouter
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeUserRepository
+import ru.gohasoft.wanderingtable.feature.main.screen.shell.MainShellEvent
+import ru.gohasoft.wanderingtable.feature.main.screen.shell.MainShellViewModel
+import ru.gohasoft.wanderingtable.feature.main.screen.shell.MainTab
 import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.games.GamesFilter
 
 class MainShellViewModelTest {
