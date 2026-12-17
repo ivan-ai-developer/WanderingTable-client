@@ -16,7 +16,6 @@ import org.junit.jupiter.api.Test
 import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.domain.exception.NetworkException
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.Back
-import ru.gohasoft.wanderingtable.core.presentation.navigation.command.NewRoot
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource
 import ru.gohasoft.wanderingtable.feature.auth.R
 import ru.gohasoft.wanderingtable.feature.auth.fake.FakeAppEntryScreens
@@ -93,7 +92,7 @@ class SignUpViewModelTest {
     }
 
     @Test
-    fun `valid input forwards the name to the repository`() = runTest {
+    fun `successful registration sends the name to the repository and returns to login`() = runTest {
         viewModel.onEvent(SignUpEvent.OnNameChanged("Ivan"))
         viewModel.onEvent(SignUpEvent.OnEmailChanged("player@example.com"))
         viewModel.onEvent(SignUpEvent.OnPasswordChanged("Password1"))
@@ -102,7 +101,7 @@ class SignUpViewModelTest {
 
         assertThat(authRepository.signUpCallCount).isEqualTo(1)
         assertThat(authRepository.lastSignUpName).isEqualTo("Ivan")
-        assertThat(router.executedCommands.last()).isInstanceOf(NewRoot::class)
+        assertThat(router.executedCommands.single()).isInstanceOf(Back::class)
     }
 
     @Test

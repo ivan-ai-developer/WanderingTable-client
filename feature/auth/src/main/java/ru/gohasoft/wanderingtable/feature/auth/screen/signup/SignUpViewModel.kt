@@ -108,8 +108,7 @@ internal class SignUpViewModel @Inject constructor(
                             generalError = null
                         )
                     is Result.Success -> {
-                        emitEffect(SetStatusBarDefaultStyle)
-                        navigateToHomeScreen()
+                        navigateBack()
                     }
                     is Result.Error ->
                         updateState(
