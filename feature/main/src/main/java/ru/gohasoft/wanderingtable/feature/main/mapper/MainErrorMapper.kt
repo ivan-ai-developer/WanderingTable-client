@@ -1,6 +1,7 @@
 package ru.gohasoft.wanderingtable.feature.main.mapper
 
 import ru.gohasoft.wanderingtable.core.domain.exception.AppException
+import ru.gohasoft.wanderingtable.core.domain.exception.LocalException
 import ru.gohasoft.wanderingtable.core.domain.exception.NetworkException
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource.StringResource
@@ -78,10 +79,9 @@ internal fun AppException.toCreateGameError(): TextResource = when (this) {
     else -> StringResource(R.string.main_error_generic)
 }
 
-/** 403 means the account lost the `NEWS_CREATOR` role since the screen was opened. */
 internal fun AppException.toPostNewsError(): TextResource = when (this) {
+    is LocalException, is NetworkException.PayloadTooLarge -> StringResource(R.string.news_image_upload_error)
     is NetworkException.Forbidden -> StringResource(R.string.create_news_error_forbidden)
     is NetworkException.BadRequest -> StringResource(R.string.create_news_error_bad_request)
-    is NetworkException.NoInternet -> StringResource(R.string.main_error_no_internet)
-    else -> StringResource(R.string.main_error_generic)
+    else -> toLoadError()
 }

@@ -23,15 +23,12 @@ import ru.gohasoft.wanderingtable.core.presentation.viewmodel.MviViewModel
 import ru.gohasoft.wanderingtable.feature.main.screen.creategame.CreateGameScreen
 import ru.gohasoft.wanderingtable.feature.main.screen.createnews.CreateNewsScreen
 import ru.gohasoft.wanderingtable.feature.main.screen.createrequest.CreateRequestScreen
-import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.games.GamesFilter
 import ru.gohasoft.wanderingtable.feature.main.screen.notifications.NotificationsScreen
 import ru.gohasoft.wanderingtable.feature.main.screen.shell.MainShellEvent.OnBellClick
 import ru.gohasoft.wanderingtable.feature.main.screen.shell.MainShellEvent.OnCreateGameClick
 import ru.gohasoft.wanderingtable.feature.main.screen.shell.MainShellEvent.OnCreateSheetDismissed
 import ru.gohasoft.wanderingtable.feature.main.screen.shell.MainShellEvent.OnFindOpponentClick
-import ru.gohasoft.wanderingtable.feature.main.screen.shell.MainShellEvent.OnGamesFilterConsumed
 import ru.gohasoft.wanderingtable.feature.main.screen.shell.MainShellEvent.OnNavItemSelected
-import ru.gohasoft.wanderingtable.feature.main.screen.shell.MainShellEvent.OnOpenGames
 import ru.gohasoft.wanderingtable.feature.main.screen.shell.MainShellEvent.OnPostClubNewsClick
 
 /**
@@ -70,8 +67,6 @@ internal class MainShellViewModel @Inject constructor(
             OnCreateGameClick -> navigateToCreateGame()
             OnFindOpponentClick -> navigateToCreateRequest()
             OnBellClick -> navigateToNotifications()
-            is OnOpenGames -> openGames(event.filter)
-            OnGamesFilterConsumed -> _state.update { it.copy(pendingGamesFilter = null) }
         }
     }
 
@@ -88,18 +83,13 @@ internal class MainShellViewModel @Inject constructor(
         _state.update { it.copy(tab = tab) }
     }
 
-    private fun openGames(filter: GamesFilter) {
-        savedStateHandle[KEY_TAB] = MainTab.GAMES.name
-        _state.update { it.copy(tab = MainTab.GAMES, pendingGamesFilter = filter) }
-    }
-
     private fun setCreateSheetVisible(visible: Boolean) {
         _state.update { it.copy(isCreateSheetVisible = visible) }
     }
 
     private fun navigateToCreateNews() {
         setCreateSheetVisible(false)
-        router.execute(Forward(CreateNewsScreen))
+        router.execute(Forward(CreateNewsScreen()))
     }
 
     private fun navigateToCreateGame() {

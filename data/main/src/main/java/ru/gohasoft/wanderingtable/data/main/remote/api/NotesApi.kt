@@ -6,6 +6,7 @@ import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
+import ru.gohasoft.wanderingtable.core.network.SkipBodyLogging
 import ru.gohasoft.wanderingtable.data.main.remote.dto.NoteDto
 import ru.gohasoft.wanderingtable.data.main.remote.dto.PageDto
 import ru.gohasoft.wanderingtable.data.main.remote.dto.UpsertNoteRequestDto
@@ -22,8 +23,9 @@ internal interface NotesApi {
         @Query("size") size: Int = DEFAULT_PAGE_SIZE,
     ): PageDto<NoteDto>
 
-    /** Upsert by id; requires the `NEWS_CREATOR` role. */
+    /** NEWS_CREATOR can publish. The author or a CLUB_MANAGER can edit an existing post. */
     @POST("notes")
+    @SkipBodyLogging
     suspend fun upsertNews(@Body body: UpsertNoteRequestDto): NoteDto
 
     @DELETE("notes/{id}")

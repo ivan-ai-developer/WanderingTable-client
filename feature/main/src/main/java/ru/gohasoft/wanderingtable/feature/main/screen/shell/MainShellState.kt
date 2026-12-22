@@ -1,7 +1,5 @@
 package ru.gohasoft.wanderingtable.feature.main.screen.shell
 
-import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.games.GamesFilter
-
 internal data class MainShellState(
     val tab: MainTab = MainTab.HOME,
     val isCreateSheetVisible: Boolean = false,
@@ -13,9 +11,4 @@ internal data class MainShellState(
     val canPostNews: Boolean = false,
     val canCreateGames: Boolean = false,
     val hasUnreadNotifications: Boolean = false,
-    /**
-     * Set when another tab asks Games to open on a particular chip — Profile's "My Games" and
-     * "Find Opponent Requests" rows. Cleared once the Games tab has applied it.
-     */
-    val pendingGamesFilter: GamesFilter? = null,
 )

@@ -17,8 +17,14 @@ internal class FakeUserRepository : UserRepository {
     var updateRolesResult: Result<User>? = null
     val roleUpdates = mutableListOf<RoleUpdate>()
 
-    override fun getProfile(): Flow<Result<UserProfile>> =
-        flowOf(getProfileResult ?: Result.Success(profile))
+    var profileFlow: Flow<Result<UserProfile>>? = null
+    var profileRequests = 0
+        private set
+
+    override fun getProfile(): Flow<Result<UserProfile>> {
+        profileRequests++
+        return profileFlow ?: flowOf(getProfileResult ?: Result.Success(profile))
+    }
 
     override fun updateName(name: String): Flow<Result<UserProfile>> =
         flowOf(Result.Success(profile))

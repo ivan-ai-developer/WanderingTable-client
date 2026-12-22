@@ -8,4 +8,6 @@ internal data class UpsertNoteRequestDto(
     val id: String?,
     val title: String,
     val content: String,
+    val imageBase64: String? = null,
+    val removeImage: Boolean = false,
 )

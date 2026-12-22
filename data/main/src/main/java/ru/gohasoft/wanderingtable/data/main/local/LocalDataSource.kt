@@ -12,6 +12,8 @@ import ru.gohasoft.wanderingtable.data.main.local.db.dao.GameDao
 import ru.gohasoft.wanderingtable.data.main.local.db.dao.GameEventDao
 import ru.gohasoft.wanderingtable.data.main.local.db.dao.NewsDao
 import ru.gohasoft.wanderingtable.data.main.local.db.dao.ProfileDao
+import ru.gohasoft.wanderingtable.data.main.local.db.dao.TableScheduleDao
+import ru.gohasoft.wanderingtable.data.main.local.db.dao.TableScheduleDbo
 import ru.gohasoft.wanderingtable.data.main.mapper.toCachedProfileDbo
 import ru.gohasoft.wanderingtable.data.main.mapper.toGameDbos
 import ru.gohasoft.wanderingtable.data.main.mapper.toGameEventDbo
@@ -19,12 +21,14 @@ import ru.gohasoft.wanderingtable.data.main.mapper.toGameEventsFromCache
 import ru.gohasoft.wanderingtable.data.main.mapper.toGameOrNull
 import ru.gohasoft.wanderingtable.data.main.mapper.toGamesFromCache
 import ru.gohasoft.wanderingtable.data.main.mapper.toNewsItem
+import ru.gohasoft.wanderingtable.data.main.mapper.toNewsItemDbo
 import ru.gohasoft.wanderingtable.data.main.mapper.toNewsItemDbos
 import ru.gohasoft.wanderingtable.data.main.mapper.toNewsItemsFromCache
 import ru.gohasoft.wanderingtable.data.main.mapper.toUserProfile
 
 /** Local cache of the main feature server data. */
 internal class LocalDataSource @Inject constructor(
+    private val schedules: TableScheduleDao,
     private val gameDao: GameDao,
     private val gameEventDao: GameEventDao,
     private val newsDao: NewsDao,
@@ -32,6 +36,11 @@ internal class LocalDataSource @Inject constructor(
 ) : CacheCleaner {
 
     // --- Cached server data (Room) -------------------------------------------------------
+
+    fun observeSchedule(scope: String) = schedules.observe(scope)
+
+    suspend fun saveSchedule(scope: String, payload: String) =
+        schedules.save(TableScheduleDbo(scope, payload))
 
     fun getGames(query: String?): Flow<List<Game>> =
         gameDao.observeGames(query.orEmpty()).map { it.toGamesFromCache() }
@@ -54,7 +63,7 @@ internal class LocalDataSource @Inject constructor(
     suspend fun saveEvents(scope: String, events: List<GameEvent>, knownIds: List<String>) =
         gameEventDao.replaceScope(scope, events.map(GameEvent::toGameEventDbo), knownIds)
 
-    suspend fun cacheCancelledEvent(event: GameEvent) =
+    suspend fun cacheUpdatedEvent(event: GameEvent) =
         gameEventDao.updateEvent(event.toGameEventDbo())
 
     suspend fun cacheCreatedEvent(event: GameEvent) = gameEventDao.insertCreatedEvent(
@@ -69,6 +78,8 @@ internal class LocalDataSource @Inject constructor(
 
     suspend fun saveNews(news: List<NewsItem>) = newsDao.replaceAll(news.toNewsItemDbos())
 
+    suspend fun saveNewsItem(post: NewsItem) = newsDao.upsert(post.toNewsItemDbo(position = 0))
+
     fun getProfile(): Flow<UserProfile?> = profileDao.observeProfile().map { it?.toUserProfile() }
 
     suspend fun saveProfile(profile: UserProfile) = profileDao.save(profile.toCachedProfileDbo())
@@ -77,6 +88,7 @@ internal class LocalDataSource @Inject constructor(
         profileDao.deleteAll()
         gameEventDao.deleteAll()
         newsDao.deleteAll()
+        schedules.deleteAll()
         gameDao.deleteAll()
     }
 

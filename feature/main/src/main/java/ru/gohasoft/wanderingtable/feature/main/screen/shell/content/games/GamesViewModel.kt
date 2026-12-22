@@ -79,11 +79,6 @@ internal class GamesViewModel @Inject constructor(
         }
     }
 
-    /** Called by the tab when another screen asked for Games to open on a particular chip. */
-    fun applyFilter(filter: GamesFilter) {
-        _state.update { it.copy(filter = filter) }
-    }
-
     private fun load(refresh: Boolean = false) {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
@@ -97,8 +92,9 @@ internal class GamesViewModel @Inject constructor(
             combine(
                 gameRepository.getGames(),
                 gameEventRepository.getEvents(GameEventStatus.PLANNED),
+                gameEventRepository.getEvents(GameEventStatus.IN_PROGRESS),
                 myGames,
-            ) { games, events, mine -> Schedule(games, events, mine) }
+            ) { games, events, running, mine -> Schedule(games, events, running, mine) }
                 .collect { schedule -> render(userId, schedule) }
         }
     }
@@ -110,16 +106,17 @@ internal class GamesViewModel @Inject constructor(
     private fun render(userId: String?, schedule: Schedule) {
         val pending = schedule.games is Result.Loading ||
             schedule.myGames is Result.Loading ||
-            schedule.events is Result.Loading
+            schedule.events is Result.Loading || schedule.running is Result.Loading
         if (_state.value.isRefreshing && pending) return
 
-        val events = schedule.events.data
-        if (events == null) {
+        val events = schedule.events.data.orEmpty() + schedule.running.data.orEmpty()
+        if (events.isEmpty() && (schedule.events.data == null || schedule.running.data == null)) {
             _state.update { current ->
                 current.copy(
                     isRefreshing = false,
-                    isLoading = schedule.events is Result.Loading,
-                    error = (schedule.events as? Result.Error)?.error?.toLoadError(),
+                    isLoading = schedule.events is Result.Loading || schedule.running is Result.Loading,
+                    error = ((schedule.events as? Result.Error) ?: (schedule.running as? Result.Error))
+                        ?.error?.toLoadError(),
                 )
             }
             return
@@ -133,7 +130,10 @@ internal class GamesViewModel @Inject constructor(
                 isLoading = false,
                 error = null,
                 games = events
-                    .filter { it.type == GameEventType.REGULAR_GAME && it.status == GameEventStatus.PLANNED }
+                    .filter { it.type == GameEventType.REGULAR_GAME &&
+                        (it.status == GameEventStatus.PLANNED || it.status == GameEventStatus.IN_PROGRESS)
+                    }
+                    .distinctBy { it.id }
                     .sortedBy { it.startsAt ?: it.createdAt }
                     .map { event ->
                         event.toGameEventUi(
@@ -149,6 +149,7 @@ internal class GamesViewModel @Inject constructor(
     private data class Schedule(
         val games: Result<List<Game>>,
         val events: Result<List<GameEvent>>,
+        val running: Result<List<GameEvent>>,
         val myGames: Result<List<GameEvent>>,
     )
 

@@ -1,6 +1,8 @@
 package ru.gohasoft.wanderingtable.feature.main.gamedetail
 
 import assertk.assertThat
+import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource.StringResource
+import ru.gohasoft.wanderingtable.feature.main.R
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNotNull
 import kotlinx.coroutines.Dispatchers
@@ -15,6 +17,10 @@ import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.domain.exception.NetworkException
 import ru.gohasoft.wanderingtable.core.domain.model.Session
 import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventStatus
+import ru.gohasoft.wanderingtable.core.domain.model.event.PlayerOutcome
+import ru.gohasoft.wanderingtable.core.domain.model.event.PlayerResult
+import ru.gohasoft.wanderingtable.core.domain.model.game.GameResultType
+import ru.gohasoft.wanderingtable.core.domain.model.user.Role
 import ru.gohasoft.wanderingtable.core.domain.model.user.User
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeAuthRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeGameEventRepository
@@ -25,6 +31,7 @@ import ru.gohasoft.wanderingtable.feature.main.screen.gamedetail.GameDetailScree
 import ru.gohasoft.wanderingtable.feature.main.screen.gamedetail.GameDetailViewModel
 import ru.gohasoft.wanderingtable.feature.main.screen.gamedetail.GameDetailAction
 import ru.gohasoft.wanderingtable.feature.main.screen.gamedetail.GameDetailEvent
+import ru.gohasoft.wanderingtable.core.domain.model.event.EventMember
 import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventType
 import assertk.assertions.isNull
 
@@ -171,13 +178,137 @@ class GameDetailViewModelTest {
     }
 
     @Test
+    fun `detail uses roster order and game specific win rates`() = runTest {
+        val event = TestGameEvents.event(
+            creatorId = "host",
+            participantsCount = 2,
+            participants = listOf("host", ME),
+        ).copy(
+            tableNumber = 3,
+            members = listOf(
+                EventMember(ME, "Sam", wins = 5, gameWins = 0, gamePlays = 0),
+                EventMember("host", "Alex Lee", wins = 20, gameWins = 2, gamePlays = 3),
+            ),
+        )
+        gameEventRepository.getEventResult = Result.Success(event)
+
+        val state = createViewModel().state.value
+
+        assertThat(state.hostInitials).isEqualTo("AL")
+        assertThat(state.tableNumber).isEqualTo(3)
+        assertThat(state.players.first().winRateLabel)
+            .isEqualTo(StringResource(R.string.game_detail_win_rate, listOf("67")))
+        assertThat(state.players.last().winRateLabel).isEqualTo(StringResource(R.string.game_detail_no_plays))
+        assertThat(state.players.last().initials).isEqualTo("S")
+    }
+
+    @Test
+    fun `pull refresh shows zero wins before the start and hides the rate after the game`() = runTest {
+        val event = TestGameEvents.event(creatorId = ME, participants = listOf(ME))
+        gameEventRepository.getEventResult = Result.Success(event)
+        val vm = createViewModel()
+        val full = event.copy(
+            participants = listOf(ME, "guest"),
+            participantsCount = 2,
+            members = listOf(EventMember("guest", "Sam", wins = 3, gameWins = 0, gamePlays = 5)),
+        )
+        gameEventRepository.getEventResult = Result.Success(full)
+        vm.onEvent(GameDetailEvent.OnRefresh)
+        assertThat(vm.state.value.canStart).isEqualTo(true)
+        assertThat(vm.state.value.players.last().winRateLabel)
+            .isEqualTo(StringResource(R.string.game_detail_win_rate, listOf("0")))
+
+        gameEventRepository.getEventResult = Result.Success(full.copy(status = GameEventStatus.FINISHED))
+        vm.onEvent(GameDetailEvent.OnRefresh)
+        assertThat(vm.state.value.players.last().winRateLabel).isNull()
+        assertThat(vm.state.value.isRefreshing).isEqualTo(false)
+    }
+
+    @Test
+    fun `failed pull refresh keeps the displayed roster`() = runTest {
+        gameEventRepository.getEventResult = Result.Success(TestGameEvents.event(participants = listOf(ME)))
+        val vm = createViewModel()
+        val before = vm.state.value
+        gameEventRepository.getEventResult = Result.Error(NetworkException.NoInternet())
+        vm.onEvent(GameDetailEvent.OnRefresh)
+        assertThat(vm.state.value).isEqualTo(before)
+        assertThat(router.executedCommands.size).isEqualTo(1)
+    }
+
+    @Test
     fun `resuming an open detail reloads participants after a notification`() = runTest {
         gameEventRepository.getEventResult = Result.Success(TestGameEvents.event(participantsCount = 1))
         val viewModel = createViewModel()
         viewModel.onEvent(GameDetailEvent.OnResume)
-        gameEventRepository.getEventResult = Result.Success(TestGameEvents.event(participantsCount = 2))
+        gameEventRepository.getEventResult = Result.Success(TestGameEvents.event(participantsCount = 2, participants = listOf("host", ME)))
         viewModel.onEvent(GameDetailEvent.OnResume)
-        assertThat(viewModel.state.value.participantInitials.size).isEqualTo(2)
+        assertThat(viewModel.state.value.players.size).isEqualTo(2)
+    }
+
+    @Test
+    fun `creator cannot start below minimum but can start exactly at it`() = runTest {
+        val event = TestGameEvents.event(creatorId = ME, participantsCount = 1)
+        gameEventRepository.getEventResult = Result.Success(event)
+        val vm = createViewModel()
+        assertThat(vm.state.value.missingPlayers).isEqualTo(1)
+        assertThat(vm.state.value.canStart).isEqualTo(false)
+        vm.onEvent(GameDetailEvent.OnStartClick)
+        assertThat(gameEventRepository.starts).isEqualTo(0)
+
+        gameEventRepository.getEventResult = Result.Success(event.copy(participantsCount = 2))
+        vm.onEvent(GameDetailEvent.OnRetryClick)
+        assertThat(vm.state.value.canStart).isEqualTo(true)
+        vm.onEvent(GameDetailEvent.OnStartClick)
+        assertThat(gameEventRepository.starts).isEqualTo(1)
+    }
+
+    @Test
+    fun `only the host or manager can manage a regular play`() = runTest {
+        gameEventRepository.getEventResult = Result.Success(TestGameEvents.event(participantsCount = 2))
+        val guest = createViewModel()
+        guest.onEvent(GameDetailEvent.OnStartClick)
+        assertThat(gameEventRepository.starts).isEqualTo(0)
+        authRepository.getSessionResult = Result.Success(
+            Session(User(ME, "Manager", "manager@example.com", roles = listOf(Role.CLUB_MANAGER)))
+        )
+        assertThat(createViewModel().state.value.canStart).isEqualTo(true)
+    }
+
+    @Test
+    fun `finish requires every player and sends only the game scoring format`() = runTest {
+        gameEventRepository.getEventResult = Result.Success(
+            TestGameEvents.event(
+                creatorId = ME,
+                status = GameEventStatus.IN_PROGRESS,
+                participantsCount = 2,
+                participants = listOf(ME, "guest"),
+            )
+        )
+        for (type in GameResultType.entries) {
+            gameRepository.games = listOf(TestGameEvents.game().copy(resultType = type))
+            val vm = createViewModel()
+            val (value, expected) = when (type) {
+                GameResultType.POINTS -> "-2" to PlayerResult.Points(ME, -2)
+                GameResultType.PLACEMENT -> "1" to PlayerResult.Placement(ME, 1)
+                GameResultType.WIN_LOSS -> "WIN" to PlayerResult.Outcome(ME, PlayerOutcome.WIN)
+            }
+            vm.onEvent(GameDetailEvent.OnFinishClick)
+            vm.onEvent(GameDetailEvent.OnResultChanged(ME, value))
+            vm.onEvent(GameDetailEvent.OnSubmitResults)
+            assertThat(gameEventRepository.submissions.size).isEqualTo(0)
+            vm.onEvent(GameDetailEvent.OnRefresh)
+            assertThat(vm.state.value.entries[ME]).isEqualTo(value)
+            if (type == GameResultType.PLACEMENT) {
+                vm.onEvent(GameDetailEvent.OnResultChanged("guest", "0"))
+                assertThat(vm.state.value.results()).isNull()
+            }
+            vm.onEvent(GameDetailEvent.OnResultChanged("guest", if (type == GameResultType.WIN_LOSS) "LOSS" else "2"))
+            vm.onEvent(GameDetailEvent.OnSubmitResults)
+            val sent = gameEventRepository.submissions.single()
+            assertThat(sent.first()).isEqualTo(expected)
+            assertThat(sent.last().userId).isEqualTo("guest")
+            gameEventRepository.submissions.clear()
+        }
     }
 
     private fun createViewModel() = GameDetailViewModel(

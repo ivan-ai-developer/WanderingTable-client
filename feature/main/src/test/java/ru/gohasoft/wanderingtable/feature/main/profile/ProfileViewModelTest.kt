@@ -8,6 +8,7 @@ import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -18,9 +19,10 @@ import org.junit.jupiter.api.Test
 import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.domain.exception.NetworkException
 import ru.gohasoft.wanderingtable.core.domain.model.user.Role
+import ru.gohasoft.wanderingtable.core.domain.model.user.UserProfile
+import ru.gohasoft.wanderingtable.core.presentation.navigation.command.ShowSnackbar
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.Forward
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.NewRoot
-import ru.gohasoft.wanderingtable.core.presentation.navigation.command.ShowSnackbar
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeAppEntryScreens
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeAuthRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeDeviceRepository
@@ -60,6 +62,48 @@ class ProfileViewModelTest {
         assertThat(profile).isNotNull()
         assertThat(profile?.initials).isEqualTo("AN")
         assertThat(profile?.wins).isEqualTo("19")
+    }
+
+    @Test
+    fun `returning to profile shows a game finished on another device`() = runTest {
+        val vm = createViewModel()
+        vm.onEvent(ProfileEvent.OnResume)
+        assertThat(userRepository.profileRequests).isEqualTo(1)
+        userRepository.profile = FakeUserRepository.profile(wins = 20, gamesPlayed = 43)
+        vm.onEvent(ProfileEvent.OnResume)
+        assertThat(vm.state.value.profile?.gamesPlayed).isEqualTo("43")
+        assertThat(vm.state.value.profile?.wins).isEqualTo("20")
+        assertThat(userRepository.profileRequests).isEqualTo(2)
+    }
+
+    @Test
+    fun `pull refresh keeps the header and ignores repeated pulls until new stats arrive`() = runTest {
+        val vm = createViewModel()
+        val results = MutableStateFlow<Result<UserProfile>>(Result.Loading(userRepository.profile))
+        userRepository.profileFlow = results
+        vm.onEvent(ProfileEvent.OnRefresh)
+        vm.onEvent(ProfileEvent.OnRefresh)
+        assertThat(userRepository.profileRequests).isEqualTo(2)
+        assertThat(vm.state.value.isRefreshing).isEqualTo(true)
+        assertThat(vm.state.value.isLoading).isEqualTo(false)
+        assertThat(vm.state.value.profile?.wins).isEqualTo("19")
+        results.value = Result.Success(FakeUserRepository.profile(wins = 20))
+        assertThat(vm.state.value.isRefreshing).isEqualTo(false)
+        assertThat(vm.state.value.profile?.wins).isEqualTo("20")
+    }
+
+    @Test
+    fun `pull during opening reuses the request and a network error keeps cached stats`() = runTest {
+        val results = MutableStateFlow<Result<UserProfile>>(Result.Loading(userRepository.profile))
+        userRepository.profileFlow = results
+        val vm = createViewModel()
+        vm.onEvent(ProfileEvent.OnResume)
+        vm.onEvent(ProfileEvent.OnRefresh)
+        assertThat(userRepository.profileRequests).isEqualTo(1)
+        results.value = Result.Error(NetworkException.NoInternet(), userRepository.profile)
+        assertThat(vm.state.value.isRefreshing).isEqualTo(false)
+        assertThat(vm.state.value.profile?.wins).isEqualTo("19")
+        assertThat(router.executedCommands.single()).isInstanceOf(ShowSnackbar::class)
     }
 
     @Test
@@ -120,15 +164,6 @@ class ProfileViewModelTest {
         viewModel.onEvent(ProfileEvent.OnNotificationSettingsClick)
 
         assertThat(router.executedCommands.last()).isInstanceOf(Forward::class)
-    }
-
-    @Test
-    fun `undesigned rows say so instead of navigating nowhere`() = runTest {
-        val viewModel = createViewModel()
-
-        viewModel.onEvent(ProfileEvent.OnAccountSettingsClick)
-
-        assertThat(router.executedCommands.last()).isInstanceOf(ShowSnackbar::class)
     }
 
     @Test

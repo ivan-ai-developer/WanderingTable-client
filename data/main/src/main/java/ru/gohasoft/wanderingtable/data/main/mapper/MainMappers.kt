@@ -3,6 +3,10 @@ package ru.gohasoft.wanderingtable.data.main.mapper
 import java.time.Instant
 import java.time.format.DateTimeParseException
 import kotlinx.serialization.SerializationException
+import ru.gohasoft.wanderingtable.core.domain.model.event.ClubTable
+import ru.gohasoft.wanderingtable.core.domain.model.event.TableReservation
+import ru.gohasoft.wanderingtable.data.main.remote.dto.ClubTableDto
+import ru.gohasoft.wanderingtable.core.domain.model.event.EventMember
 import ru.gohasoft.wanderingtable.core.domain.model.event.GameEvent
 import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventStatus
 import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventType
@@ -69,6 +73,11 @@ internal fun EventDto.toGameEventOrNull(): GameEvent? {
         startsAt = startsAt?.let(::instantOrNull),
         durationMinutes = durationMinutes,
         participants = participants,
+        tables = tables.orEmpty().map { it.toClubTable() },
+        tableNumber = tableNumber,
+        members = members.orEmpty().map {
+            EventMember(it.id, it.name, it.wins, it.gameWins, it.gamePlays)
+        },
     )
 }
 
@@ -86,8 +95,20 @@ internal fun NoteDto.toNewsItemOrNull(): NewsItem? {
         content = content,
         createdAt = created,
         ownerId = ownerId,
+        imageUrl = imageUrl,
     )
 }
+
+internal fun ClubTableDto.toClubTable() = ClubTable(
+    id, name, description,
+    reservations = reservations.map {
+        TableReservation(
+            it.id, id, it.eventId, it.eventTitle, it.maintenance,
+            Instant.parse(it.startsAt), it.endsAt?.let(Instant::parse),
+        )
+    },
+    canDelete = canDelete,
+)
 
 internal fun UserProfileDto.toUserProfile(): UserProfile = UserProfile(
     user = user.toUser(),

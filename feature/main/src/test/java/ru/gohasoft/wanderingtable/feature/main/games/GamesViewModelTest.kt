@@ -174,6 +174,17 @@ class GamesViewModelTest {
         assertThat(viewModel.state.value.isRefreshing).isEqualTo(false)
     }
 
+    @Test
+    fun `a running game remains accessible once and cannot be joined`() = runTest {
+        gameEventRepository.events = listOf(
+            TestGameEvents.event(id = "active", status = GameEventStatus.IN_PROGRESS),
+            TestGameEvents.event(id = "done", status = GameEventStatus.FINISHED),
+        )
+        val game = createViewModel().state.value.games.single()
+        assertThat(game.id).isEqualTo("active")
+        assertThat(game.canJoin).isFalse()
+    }
+
     private fun createViewModel() = GamesViewModel(
         router = router,
         authRepository = authRepository,

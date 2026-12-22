@@ -29,6 +29,7 @@ import ru.gohasoft.wanderingtable.core.uikit.components.state.MessageState
 import ru.gohasoft.wanderingtable.core.uikit.theme.WanderingTableSpacing
 import ru.gohasoft.wanderingtable.core.uikit.theme.WanderingTableTheme
 import ru.gohasoft.wanderingtable.feature.main.R
+import ru.gohasoft.wanderingtable.feature.main.components.NewsImage
 import ru.gohasoft.wanderingtable.feature.main.model.NewsItemUi
 
 /**
@@ -153,6 +154,7 @@ private fun HomeFeed(
                     title = item.title,
                     excerpt = item.excerpt,
                     date = item.dateLabel,
+                    cover = { NewsImage(source = item.imageUrl, thumbnail = true) },
                     onClick = { onEvent(HomeEvent.OnNewsClick(item.id)) },
                 )
             }

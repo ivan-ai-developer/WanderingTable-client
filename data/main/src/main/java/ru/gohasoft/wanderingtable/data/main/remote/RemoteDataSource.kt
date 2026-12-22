@@ -1,7 +1,13 @@
 package ru.gohasoft.wanderingtable.data.main.remote
 
 import javax.inject.Inject
+import retrofit2.Retrofit
+import ru.gohasoft.wanderingtable.core.network.di.AuthenticatedClient
+import ru.gohasoft.wanderingtable.data.main.remote.dto.CreateTableDto
+import ru.gohasoft.wanderingtable.data.main.remote.dto.MaintenanceDto
+import ru.gohasoft.wanderingtable.data.main.remote.dto.ReleaseTableDto
 import ru.gohasoft.wanderingtable.core.data.datasource.withErrorHandling
+import ru.gohasoft.wanderingtable.data.main.remote.api.ClubTablesApi
 import ru.gohasoft.wanderingtable.data.main.remote.api.EventsApi
 import ru.gohasoft.wanderingtable.data.main.remote.api.GamesApi
 import ru.gohasoft.wanderingtable.data.main.remote.api.NotesApi
@@ -9,6 +15,7 @@ import ru.gohasoft.wanderingtable.data.main.remote.api.UsersApi
 import ru.gohasoft.wanderingtable.data.main.remote.dto.CreateGameRequestDto
 import ru.gohasoft.wanderingtable.data.main.remote.dto.CreateRegularGameRequestDto
 import ru.gohasoft.wanderingtable.data.main.remote.dto.EventDto
+import ru.gohasoft.wanderingtable.data.main.remote.dto.FinishGameDto
 import ru.gohasoft.wanderingtable.data.main.remote.dto.GameDto
 import ru.gohasoft.wanderingtable.data.main.remote.dto.NoteDto
 import ru.gohasoft.wanderingtable.data.main.remote.dto.PageDto
@@ -23,11 +30,26 @@ import ru.gohasoft.wanderingtable.data.main.remote.dto.UserProfileDto
  * [withErrorHandling], so callers above see `AppException`s rather than Retrofit or OkHttp types.
  */
 internal class RemoteDataSource @Inject constructor(
+    private val tablesApi: ClubTablesApi,
     private val gamesApi: GamesApi,
     private val eventsApi: EventsApi,
     private val notesApi: NotesApi,
     private val usersApi: UsersApi,
+    @AuthenticatedClient retrofit: Retrofit,
 ) {
+    private val baseUrl = retrofit.baseUrl()
+
+    suspend fun getTables(freeOnly: Boolean, start: String, end: String) =
+        withErrorHandling { tablesApi.getTables(freeOnly, start, end) }
+
+    suspend fun createTable(body: CreateTableDto) = withErrorHandling { tablesApi.create(body) }
+
+    suspend fun deleteTable(id: String) = withErrorHandling { tablesApi.delete(id) }
+
+    suspend fun maintainTable(id: String, body: MaintenanceDto) =
+        withErrorHandling { tablesApi.maintain(id, body) }
+
+    suspend fun releaseTable(id: String, body: ReleaseTableDto) = withErrorHandling { tablesApi.release(id, body) }
 
     suspend fun getGames(query: String?): PageDto<GameDto> =
         withErrorHandling { gamesApi.getGames(name = query?.takeIf(String::isNotBlank)) }
@@ -52,6 +74,11 @@ internal class RemoteDataSource @Inject constructor(
 
     suspend fun leaveEvent(eventId: String) = withErrorHandling { eventsApi.leave(eventId) }
 
+    suspend fun startEvent(eventId: String): EventDto = withErrorHandling { eventsApi.start(eventId) }
+
+    suspend fun finishEvent(eventId: String, body: FinishGameDto): EventDto =
+        withErrorHandling { eventsApi.finish(eventId, body).event }
+
     suspend fun cancelEvent(eventId: String): EventDto = withErrorHandling { eventsApi.cancel(eventId) }
 
     suspend fun getNews(): List<NoteDto> = withErrorHandling {
@@ -61,11 +88,16 @@ internal class RemoteDataSource @Inject constructor(
             for (page in 1 until firstPage.totalPages) {
                 addAll(notesApi.getNews(page = page).content)
             }
-        }.distinctBy(NoteDto::id)
+        }.distinctBy(NoteDto::id).map { it.resolveImageUrl() }
     }
 
-    suspend fun upsertNews(newsId: String?, title: String, content: String): NoteDto =
-        withErrorHandling { notesApi.upsertNews(UpsertNoteRequestDto(newsId, title, content)) }
+    suspend fun upsertNews(body: UpsertNoteRequestDto): NoteDto =
+        withErrorHandling { notesApi.upsertNews(body).resolveImageUrl() }
+
+    private fun NoteDto.resolveImageUrl(): NoteDto {
+        val path = imageUrl?.takeIf(String::isNotBlank) ?: return copy(imageUrl = null)
+        return copy(imageUrl = baseUrl.resolve(path)?.toString())
+    }
 
     suspend fun deleteNews(newsId: String) = withErrorHandling { notesApi.deleteNews(newsId) }
 

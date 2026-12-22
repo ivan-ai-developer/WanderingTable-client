@@ -14,6 +14,7 @@ import ru.gohasoft.wanderingtable.core.domain.model.user.Role
 import ru.gohasoft.wanderingtable.core.domain.model.user.User
 import ru.gohasoft.wanderingtable.core.domain.repository.UserRepository
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.Back
+import ru.gohasoft.wanderingtable.core.presentation.navigation.command.Forward
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.ShowSnackbar
 import ru.gohasoft.wanderingtable.core.presentation.navigation.router.Router
 import ru.gohasoft.wanderingtable.core.presentation.utils.SnackbarScreenConfig
@@ -56,6 +57,7 @@ internal class ClubAdminViewModel @Inject constructor(
     override fun onEvent(event: ClubAdminEvent) {
         when (event) {
             OnBackClick -> router.execute(Back())
+            ClubAdminEvent.OnTablesClick -> router.execute(Forward(TableAdminScreen))
             is OnEmailChanged -> _state.update {
                 it.copy(email = event.email, searchError = null)
             }

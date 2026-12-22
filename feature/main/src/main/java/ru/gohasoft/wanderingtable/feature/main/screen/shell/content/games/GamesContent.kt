@@ -17,7 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -36,24 +35,12 @@ import ru.gohasoft.wanderingtable.core.uikit.theme.WanderingTableTheme
 import ru.gohasoft.wanderingtable.feature.main.R
 import ru.gohasoft.wanderingtable.feature.main.model.GameEventUi
 
-/**
- * The Games tab. [pendingFilter] is how Profile opens this tab on a specific chip; it is applied
- * once and then handed back so the shell can clear it.
- */
 @Composable
 internal fun GamesContent(
-    pendingFilter: GamesFilter?,
-    onPendingFilterConsumed: () -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
     val viewModel = hiltViewModel<GamesViewModel>()
-    LaunchedEffect(pendingFilter) {
-        if (pendingFilter != null) {
-            viewModel.applyFilter(pendingFilter)
-            onPendingFilterConsumed()
-        }
-    }
     MviContent(viewModel) { state ->
         GamesScreenContent(
             state = state,

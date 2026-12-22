@@ -20,6 +20,15 @@ internal interface NewsDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(news: List<NewsItemDbo>)
 
+    /** Edits keep their place. A new post goes before the current first row. */
+    @Query("select coalesce((select position from news where id = :id), min(position) - 1, 0) from news")
+    suspend fun positionFor(id: String): Int
+
+    @Transaction
+    suspend fun upsert(post: NewsItemDbo) {
+        insertAll(listOf(post.copy(position = positionFor(post.id))))
+    }
+
     @Query("delete from news")
     suspend fun deleteAll()
 

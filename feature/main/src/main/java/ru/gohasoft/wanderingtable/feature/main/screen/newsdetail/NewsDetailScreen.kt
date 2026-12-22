@@ -10,6 +10,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,19 +23,20 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.dropUnlessResumed
 import kotlinx.serialization.Serializable
 import ru.gohasoft.wanderingtable.core.presentation.navigation.screen.compose.ComposableScreen
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.getText
 import ru.gohasoft.wanderingtable.core.presentation.viewmodel.MviContent
 import ru.gohasoft.wanderingtable.core.uikit.components.appbar.BackTopBar
-import ru.gohasoft.wanderingtable.core.uikit.components.placeholder.CoverPlaceholder
 import ru.gohasoft.wanderingtable.core.uikit.components.state.LoadingState
 import ru.gohasoft.wanderingtable.core.uikit.components.state.MessageState
 import ru.gohasoft.wanderingtable.core.uikit.theme.WanderingTableSpacing
 import ru.gohasoft.wanderingtable.core.uikit.theme.WanderingTableTheme
 import ru.gohasoft.wanderingtable.core.uikit.theme.extendedColors
 import ru.gohasoft.wanderingtable.feature.main.R
+import ru.gohasoft.wanderingtable.feature.main.components.NewsImage
 import ru.gohasoft.wanderingtable.feature.main.model.NewsItemUi
 
 @Serializable
@@ -53,7 +58,7 @@ internal data class NewsDetailScreen(val newsId: String) : ComposableScreen() {
 }
 
 @Composable
-private fun NewsDetailContent(
+internal fun NewsDetailContent(
     state: NewsDetailState,
     onEvent: (NewsDetailEvent) -> Unit,
 ) {
@@ -64,8 +69,19 @@ private fun NewsDetailContent(
             .safeDrawingPadding(),
     ) {
         BackTopBar(
-            onBack = { onEvent(NewsDetailEvent.OnBackClick) },
+            onBack = dropUnlessResumed { onEvent(NewsDetailEvent.OnBackClick) },
             backContentDescription = stringResource(R.string.main_action_back),
+            action = {
+                if (state.canEdit) {
+                    IconButton(onClick = dropUnlessResumed { onEvent(NewsDetailEvent.OnEditClick) }) {
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = stringResource(R.string.edit_news_title),
+                            tint = MaterialTheme.colorScheme.onBackground,
+                        )
+                    }
+                }
+            },
         )
 
         val news = state.news
@@ -93,8 +109,7 @@ private fun NewsDetailBody(news: NewsItemUi) {
             .padding(WanderingTableSpacing.m),
         verticalArrangement = Arrangement.spacedBy(WanderingTableSpacing.m),
     ) {
-        // Posts carry no image server-side; the design's cover slot keeps its place as a hatch.
-        CoverPlaceholder(label = stringResource(R.string.news_detail_cover_placeholder))
+        NewsImage(source = news.imageUrl)
         Text(
             modifier = Modifier.fillMaxWidth(),
             text = news.title,
@@ -124,6 +139,7 @@ private fun NewsDetailContentPreview() {
         NewsDetailContent(
             state = NewsDetailState(
                 isLoading = false,
+                canEdit = true,
                 news = NewsItemUi(
                     id = "1",
                     title = "Spring Team Championship — Registration Open",

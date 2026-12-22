@@ -15,6 +15,8 @@ import ru.gohasoft.wanderingtable.data.main.local.db.dao.GameDao
 import ru.gohasoft.wanderingtable.data.main.local.db.dao.GameEventDao
 import ru.gohasoft.wanderingtable.data.main.local.db.dao.NewsDao
 import ru.gohasoft.wanderingtable.data.main.local.db.dao.ProfileDao
+import ru.gohasoft.wanderingtable.data.main.local.db.dao.TableScheduleDao
+import ru.gohasoft.wanderingtable.data.main.remote.api.ClubTablesApi
 import ru.gohasoft.wanderingtable.data.main.remote.api.EventsApi
 import ru.gohasoft.wanderingtable.data.main.remote.api.GamesApi
 import ru.gohasoft.wanderingtable.data.main.remote.api.NotesApi
@@ -28,6 +30,11 @@ internal object MainStorageModule {
     @Singleton
     fun provideGamesApi(@AuthenticatedClient retrofit: Retrofit): GamesApi =
         retrofit.create(GamesApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideTablesApi(@AuthenticatedClient retrofit: Retrofit): ClubTablesApi =
+        retrofit.create(ClubTablesApi::class.java)
 
     @Provides
     @Singleton
@@ -54,6 +61,9 @@ internal object MainStorageModule {
         Room.databaseBuilder(context, MainDatabase::class.java, MainDatabase.NAME)
             .fallbackToDestructiveMigration(dropAllTables = true)
             .build()
+
+    @Provides
+    fun provideTableScheduleDao(database: MainDatabase): TableScheduleDao = database.tableScheduleDao()
 
     @Provides
     fun provideGameDao(database: MainDatabase): GameDao = database.gameDao()

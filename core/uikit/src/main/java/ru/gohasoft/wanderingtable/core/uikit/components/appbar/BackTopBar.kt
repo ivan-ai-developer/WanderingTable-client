@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -29,6 +30,7 @@ fun BackTopBar(
     modifier: Modifier = Modifier,
     title: String? = null,
     backContentDescription: String? = null,
+    action: (@Composable () -> Unit)? = null,
 ) {
     TopBarRow(modifier = modifier) {
         Box(
@@ -53,6 +55,10 @@ fun BackTopBar(
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onBackground,
             )
+        }
+        if (action != null) {
+            Spacer(Modifier.weight(1f))
+            action()
         }
     }
 }

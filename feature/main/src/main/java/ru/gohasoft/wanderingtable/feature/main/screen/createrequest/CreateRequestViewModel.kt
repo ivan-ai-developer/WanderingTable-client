@@ -12,8 +12,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import ru.gohasoft.wanderingtable.core.domain.Result
+import ru.gohasoft.wanderingtable.core.domain.exception.NetworkException
+import ru.gohasoft.wanderingtable.core.domain.repository.ClubTableRepository
+import ru.gohasoft.wanderingtable.feature.main.mapper.toLoadError
 import ru.gohasoft.wanderingtable.core.domain.firstSuccessOrErrorData
 import ru.gohasoft.wanderingtable.core.domain.firstSuccessOrErrorResult
 import ru.gohasoft.wanderingtable.core.domain.model.game.Game
@@ -50,8 +54,7 @@ import ru.gohasoft.wanderingtable.feature.main.screen.settings.WatchedGameUi
 /**
  * Posts a "find an opponent" request, which the server models as a regular game event.
  *
- * The draft survives process death: the game, start time, seat count, note and the two UI-only
- * fields are all mirrored into [SavedStateHandle] as they change.
+ * Drafts retain IDs only. Recheck availability on restore and whenever the picker opens.
  */
 @HiltViewModel
 internal class CreateRequestViewModel @Inject constructor(
@@ -59,8 +62,10 @@ internal class CreateRequestViewModel @Inject constructor(
     private val router: Router,
     private val gameRepository: GameRepository,
     private val gameEventRepository: GameEventRepository,
+    private val tableRepository: ClubTableRepository,
 ) : MviViewModel<CreateRequestState, CreateRequestEvent, Unit>() {
 
+    private var tablesJob: Job? = null
     private var catalogue: List<Game> = emptyList()
 
     private val _state = MutableStateFlow(restoreDraft())
@@ -68,6 +73,7 @@ internal class CreateRequestViewModel @Inject constructor(
 
     init {
         loadCatalogue()
+        if (state.value.tableIds.isNotEmpty()) loadTables()
     }
 
     override fun onEvent(event: CreateRequestEvent) {
@@ -89,14 +95,82 @@ internal class CreateRequestViewModel @Inject constructor(
             }
 
             is OnSkillSelected -> updateDraft { it.copy(skillLevel = event.skillLevel) }
-            OnTableFieldClick -> _state.update { it.copy(isTablePickerVisible = true) }
+            is CreateRequestEvent.CustomDuration -> _state.update { it.copy(customMinutes = event.value) }
+            is CreateRequestEvent.DurationSelected -> {
+                if (event.minutes < 1 || state.value.isSubmitting) return
+                updateDraft { it.copy(durationMinutes = event.minutes, customMinutes = null) }
+                onIntervalChanged()
+            }
+            OnTableFieldClick -> openTables()
             OnTablePickerDismissed -> _state.update { it.copy(isTablePickerVisible = false) }
+            CreateRequestEvent.OnClearTables -> updateDraft {
+                it.copy(tableIds = emptySet(), formError = null, selectionChanged = false)
+            }
             is OnTablePicked -> updateDraft {
-                it.copy(table = event.table, isTablePickerVisible = false)
+                if (it.tablesLoading || it.tableError != null) return@updateDraft it
+                if (it.tables.none { table -> table.id == event.id && table.reservations.isEmpty() }) {
+                    return@updateDraft it
+                }
+                val ids = if (event.id in it.tableIds) it.tableIds - event.id else it.tableIds + event.id
+                it.copy(tableIds = ids, formError = null, selectionChanged = false)
             }
 
             is OnNoteChanged -> updateDraft { it.copy(note = event.note) }
             OnSubmitClick -> submit()
+        }
+    }
+
+    private fun openTables(conflict: Boolean = false) {
+        if (state.value.isSubmitting) return
+        _state.update { it.copy(isTablePickerVisible = true, selectionChanged = it.selectionChanged || conflict) }
+        loadTables()
+    }
+
+    private fun onIntervalChanged() {
+        tablesJob?.cancel()
+        _state.update { it.copy(tables = emptyList(), tablesLoading = false, tableError = null) }
+        if (state.value.tableIds.isNotEmpty()) loadTables()
+    }
+
+    private fun loadTables() {
+        val request = state.value
+        if (request.tablesLoading) return
+        _state.update { it.copy(tablesLoading = true, tableError = null) }
+        tablesJob?.cancel()
+        tablesJob = viewModelScope.launch {
+            tableRepository.getTables(
+                freeOnly = false,
+                start = request.start,
+                end = request.end,
+                forceRefresh = true,
+            ).collect { result ->
+                if (request.start != state.value.start || request.end != state.value.end) return@collect
+                if (result !is Result.Success || result.data == null) {
+                    _state.update {
+                        it.copy(
+                            tables = result.data ?: it.tables,
+                            tablesLoading = result is Result.Loading,
+                            tableError = when (result) {
+                                is Result.Loading -> null
+                                is Result.Error -> result.error.toLoadError()
+                                else -> StringResource(R.string.tables_load_failed)
+                            },
+                        )
+                    }
+                    return@collect
+                }
+                val tables = result.data.orEmpty()
+                val available = tables.filter { it.reservations.isEmpty() }.map { it.id }.toSet()
+                updateDraft { current ->
+                    val ids = current.tableIds.intersect(available)
+                    current.copy(
+                        tables = tables,
+                        tableIds = ids,
+                        tablesLoading = false,
+                        selectionChanged = current.selectionChanged || ids != current.tableIds,
+                    )
+                }
+            }
         }
     }
 
@@ -134,6 +208,7 @@ internal class CreateRequestViewModel @Inject constructor(
                 timeLabel = instant.toTimeFieldLabel(zone),
             )
         }
+        onIntervalChanged()
     }
 
     private fun submit() {
@@ -142,7 +217,7 @@ internal class CreateRequestViewModel @Inject constructor(
             _state.update { it.copy(formError = StringResource(R.string.create_request_error_no_game)) }
             return
         }
-        if (current.isSubmitting) return
+        if (current.isSubmitting || (current.tablesLoading && current.tableIds.isNotEmpty())) return
 
         val game = catalogue.firstOrNull { it.id == gameId }
         // Checked here as well as server-side, so an impossible seat count is caught before the
@@ -169,14 +244,19 @@ internal class CreateRequestViewModel @Inject constructor(
                 title = game?.name ?: current.games.firstOrNull { it.id == gameId }?.name.orEmpty(),
                 description = current.note.takeIf(String::isNotBlank),
                 startsAt = Instant.ofEpochMilli(current.startsAtEpochMillis),
-                durationMinutes = DEFAULT_DURATION_MINUTES,
+                durationMinutes = current.durationMinutes,
                 minParticipants = game?.minPlayers ?: current.playersNeeded,
                 maxParticipants = current.playersNeeded,
+                tableIds = current.tableIds.toList(),
             ).firstSuccessOrErrorResult()
 
             _state.update { it.copy(isSubmitting = false) }
             if (result is Result.Error) {
-                _state.update { it.copy(formError = result.error.toCreateRequestError()) }
+                if (result.error is NetworkException.Conflict && current.tableIds.isNotEmpty()) {
+                    openTables(conflict = true)
+                } else {
+                    _state.update { it.copy(formError = result.error.toCreateRequestError()) }
+                }
                 return@launch
             }
             clearDraft()
@@ -206,14 +286,16 @@ internal class CreateRequestViewModel @Inject constructor(
     private fun saveDraft(state: CreateRequestState) {
         savedStateHandle[KEY_GAME_ID] = state.selectedGameId
         savedStateHandle[KEY_STARTS_AT] = state.startsAtEpochMillis
+        savedStateHandle[KEY_DURATION] = state.durationMinutes
         savedStateHandle[KEY_PLAYERS] = state.playersNeeded
         savedStateHandle[KEY_SKILL] = state.skillLevel.name
-        savedStateHandle[KEY_TABLE] = state.table
+        savedStateHandle[KEY_TABLE] = ArrayList(state.tableIds)
         savedStateHandle[KEY_NOTE] = state.note
     }
 
     private fun clearDraft() {
-        listOf(KEY_GAME_ID, KEY_STARTS_AT, KEY_PLAYERS, KEY_SKILL, KEY_TABLE, KEY_NOTE)
+        tablesJob?.cancel()
+        listOf(KEY_GAME_ID, KEY_STARTS_AT, KEY_DURATION, KEY_PLAYERS, KEY_SKILL, KEY_TABLE, KEY_NOTE)
             .forEach { key -> savedStateHandle.remove<Any>(key) }
     }
 
@@ -226,11 +308,12 @@ internal class CreateRequestViewModel @Inject constructor(
             startsAtEpochMillis = startsAt,
             dateLabel = instant.toDateFieldLabel(zone),
             timeLabel = instant.toTimeFieldLabel(zone),
+            durationMinutes = savedStateHandle[KEY_DURATION] ?: 90,
             playersNeeded = savedStateHandle[KEY_PLAYERS] ?: 1,
             skillLevel = savedStateHandle.get<String>(KEY_SKILL)
                 ?.let { name -> SkillLevelUi.entries.firstOrNull { it.name == name } }
                 ?: SkillLevelUi.ANY,
-            table = savedStateHandle[KEY_TABLE] ?: DEFAULT_TABLE,
+            tableIds = savedStateHandle.get<ArrayList<String>>(KEY_TABLE).orEmpty().toSet(),
             note = savedStateHandle[KEY_NOTE] ?: "",
         )
     }
@@ -252,15 +335,13 @@ internal class CreateRequestViewModel @Inject constructor(
         const val MAX_PLAYERS_NEEDED = 11
         const val DEFAULT_HOUR = 19
 
-        /** The design has no duration field, and the server requires one. */
-        const val DEFAULT_DURATION_MINUTES = 90
-        const val DEFAULT_TABLE = "Table 1"
+        const val KEY_DURATION = "draft_duration_minutes"
 
         const val KEY_GAME_ID = "draft_game_id"
         const val KEY_STARTS_AT = "draft_starts_at"
         const val KEY_PLAYERS = "draft_players"
         const val KEY_SKILL = "draft_skill"
-        const val KEY_TABLE = "draft_table"
+        const val KEY_TABLE = "draft_table_ids"
         const val KEY_NOTE = "draft_note"
     }
 }

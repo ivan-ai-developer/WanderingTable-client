@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
@@ -21,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.getText
 import ru.gohasoft.wanderingtable.core.presentation.utils.ui.InverseStatusBarElementsColor
@@ -33,24 +35,22 @@ import ru.gohasoft.wanderingtable.core.uikit.components.state.MessageState
 import ru.gohasoft.wanderingtable.core.uikit.theme.WanderingTableSpacing
 import ru.gohasoft.wanderingtable.core.uikit.theme.WanderingTableTheme
 import ru.gohasoft.wanderingtable.feature.main.R
-import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.games.GamesFilter
 import ru.gohasoft.wanderingtable.feature.main.model.ProfileUi
 
-/**
- * The Profile tab. "My Games" and "Find Opponent Requests" are handled by [onOpenGames] rather
- * than by the ViewModel: they switch tabs, which is the shell's state, not navigation.
- */
 @Composable
 internal fun ProfileContent(
-    onOpenGames: (GamesFilter) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
-    MviContent(hiltViewModel<ProfileViewModel>()) { state ->
+    val viewModel = hiltViewModel<ProfileViewModel>()
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onEvent(ProfileEvent.OnResume)
+        onPauseOrDispose { }
+    }
+    MviContent(viewModel) { state ->
         ProfileScreenContent(
             state = state,
             onEvent = ::onEvent,
-            onOpenGames = onOpenGames,
             contentPadding = contentPadding,
             modifier = modifier,
         )
@@ -61,7 +61,6 @@ internal fun ProfileContent(
 private fun ProfileScreenContent(
     state: ProfileState,
     onEvent: (ProfileEvent) -> Unit,
-    onOpenGames: (GamesFilter) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
@@ -86,13 +85,18 @@ private fun ProfileScreenContent(
                 Spacer(Modifier.weight(1f))
             }
 
-            else -> ProfileBody(
-                profile = profile,
-                isLoggingOut = state.isLoggingOut,
-                onEvent = onEvent,
-                onOpenGames = onOpenGames,
-                contentPadding = contentPadding,
-            )
+            else -> PullToRefreshBox(
+                isRefreshing = state.isRefreshing,
+                onRefresh = { onEvent(ProfileEvent.OnRefresh) },
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                ProfileBody(
+                    profile = profile,
+                    isLoggingOut = state.isLoggingOut,
+                    onEvent = onEvent,
+                    contentPadding = contentPadding,
+                )
+            }
         }
     }
 }
@@ -102,7 +106,6 @@ private fun ProfileBody(
     profile: ProfileUi,
     isLoggingOut: Boolean,
     onEvent: (ProfileEvent) -> Unit,
-    onOpenGames: (GamesFilter) -> Unit,
     contentPadding: PaddingValues,
 ) {
     LazyColumn(
@@ -142,16 +145,6 @@ private fun ProfileBody(
             ) {
                 MenuRow(
                     modifier = Modifier.fillMaxWidth(),
-                    title = stringResource(R.string.profile_menu_my_games),
-                    onClick = { onOpenGames(GamesFilter.MY_GAMES) },
-                )
-                MenuRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    title = stringResource(R.string.profile_menu_opponent_requests),
-                    onClick = { onOpenGames(GamesFilter.OPEN_REQUESTS) },
-                )
-                MenuRow(
-                    modifier = Modifier.fillMaxWidth(),
                     title = stringResource(R.string.profile_menu_notification_settings),
                     onClick = { onEvent(ProfileEvent.OnNotificationSettingsClick) },
                 )
@@ -164,16 +157,6 @@ private fun ProfileBody(
                         onClick = { onEvent(ProfileEvent.OnClubAdminClick) },
                     )
                 }
-                MenuRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    title = stringResource(R.string.profile_menu_account_settings),
-                    onClick = { onEvent(ProfileEvent.OnAccountSettingsClick) },
-                )
-                MenuRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    title = stringResource(R.string.profile_menu_club_membership),
-                    onClick = { onEvent(ProfileEvent.OnClubMembershipClick) },
-                )
                 MenuRow(
                     modifier = Modifier.fillMaxWidth(),
                     title = stringResource(R.string.profile_menu_log_out),
@@ -209,7 +192,6 @@ private fun ProfileScreenContentPreview() {
                 error = TextResource.DynamicString("error")
             ),
             onEvent = {},
-            onOpenGames = {},
             contentPadding = PaddingValues(),
         )
     }

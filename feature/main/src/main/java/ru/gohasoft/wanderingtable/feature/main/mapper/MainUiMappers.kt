@@ -44,7 +44,9 @@ internal fun GameEvent.toGameEventUi(
                 maxParticipants.toString(),
             ),
         ),
-        skillLabel = StringResource(R.string.games_skill_any),
+        skillLabel = StringResource(
+            if (status == GameEventStatus.IN_PROGRESS) R.string.play_running else R.string.games_skill_any,
+        ),
         isMine = isMine,
         isJoined = isJoined,
         canJoin = !isJoined && hasFreeSeats && status == GameEventStatus.PLANNED,
@@ -55,6 +57,7 @@ internal fun NewsItem.toNewsItemUi(currentUserId: String?): NewsItemUi = NewsIte
     id = id,
     title = title,
     excerpt = content.take(NEWS_EXCERPT_LENGTH),
+    imageUrl = imageUrl,
     content = content,
     dateLabel = createdAt.toShortDateLabel(),
     byline = if (ownerId == currentUserId) {
@@ -103,7 +106,7 @@ internal fun UserProfile.toProfileUi(): ProfileUi = ProfileUi(
  * The design shows a word, not a number, in the profile's third tile. The server ranks players
  * only inside a league, so the club-wide label is derived from total wins.
  */
-private fun winsToLevelLabel(wins: Int): TextResource = when {
+internal fun winsToLevelLabel(wins: Int): TextResource = when {
     wins >= 50 -> StringResource(R.string.profile_level_master)
     wins >= 20 -> StringResource(R.string.profile_level_strategist)
     wins >= 5 -> StringResource(R.string.profile_level_regular)

@@ -24,8 +24,11 @@ internal interface GameEventDao {
     )
     fun observeEvents(scope: String): Flow<List<GameEventDbo>>
 
-    @Query("select id from game_events where status = 'CANCELLED'")
-    suspend fun cancelledIds(): List<String>
+    @Query("select id from game_events where status in ('CANCELLED', 'FINISHED')")
+    suspend fun closedIds(): List<String>
+
+    @Query("select id from game_events where status = 'IN_PROGRESS'")
+    suspend fun runningIds(): List<String>
 
     @Update
     suspend fun updateEvent(event: GameEventDbo)
@@ -52,9 +55,12 @@ internal interface GameEventDao {
     @Transaction
     suspend fun replaceScope(scope: String, events: List<GameEventDbo>, knownIds: List<String>) {
         deleteMemberships(scope, knownIds)
-        // A schedule fetched before cancellation may arrive after the detail response.
-        val cancelled = cancelledIds().toSet()
-        upsertEvents(events.filterNot { it.id in cancelled && it.status == "PLANNED" })
+        // A schedule requested before a status change can arrive after it.
+        val closed = closedIds().toSet()
+        val running = runningIds().toSet()
+        upsertEvents(events.filterNot {
+            it.id in closed || (it.status == "PLANNED" && it.id in running)
+        })
         insertMemberships(events.mapIndexed { position, event ->
             GameEventScopeDbo(scope, event.id, position)
         })

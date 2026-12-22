@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.domain.model.event.GameEvent
+import ru.gohasoft.wanderingtable.core.domain.model.event.PlayerResult
 import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventStatus
 import ru.gohasoft.wanderingtable.core.domain.repository.GameEventRepository
 
@@ -19,6 +20,7 @@ internal class FakeGameEventRepository : GameEventRepository {
     var leaveResult: Result<Unit> = Result.Success(Unit)
     var cancelResult: Result<GameEvent> = Result.Success(null)
 
+    var createResult: Result<GameEvent> = Result.Success(null)
     var joinCallCount = 0
     var leaveCallCount = 0
     var cancelCallCount = 0
@@ -41,6 +43,7 @@ internal class FakeGameEventRepository : GameEventRepository {
         durationMinutes: Int,
         minParticipants: Int,
         maxParticipants: Int,
+        tableIds: List<String>,
     ): Flow<Result<GameEvent>> {
         createdRequests += CreatedRegularGame(
             gameId = gameId,
@@ -50,8 +53,9 @@ internal class FakeGameEventRepository : GameEventRepository {
             durationMinutes = durationMinutes,
             minParticipants = minParticipants,
             maxParticipants = maxParticipants,
+            tableIds = tableIds,
         )
-        return flowOf(Result.Success(null))
+        return flowOf(createResult)
     }
 
     override fun join(eventId: String): Flow<Result<GameEvent>> {
@@ -62,6 +66,19 @@ internal class FakeGameEventRepository : GameEventRepository {
     override fun leave(eventId: String): Flow<Result<Unit>> {
         leaveCallCount++
         return flowOf(leaveResult)
+    }
+
+    var starts = 0
+    var submissions = mutableListOf<List<PlayerResult>>()
+
+    override fun start(eventId: String): Flow<Result<GameEvent>> {
+        starts++
+        return flowOf(Result.Success(null))
+    }
+
+    override fun finish(eventId: String, results: List<PlayerResult>): Flow<Result<GameEvent>> {
+        submissions += results
+        return flowOf(Result.Success(null))
     }
 
     override fun cancel(eventId: String): Flow<Result<GameEvent>> {
@@ -78,5 +95,6 @@ internal class FakeGameEventRepository : GameEventRepository {
         val durationMinutes: Int,
         val minParticipants: Int,
         val maxParticipants: Int,
+        val tableIds: List<String>,
     )
 }

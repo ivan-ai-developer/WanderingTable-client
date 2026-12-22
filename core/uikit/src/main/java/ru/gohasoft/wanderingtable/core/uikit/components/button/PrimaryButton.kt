@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -30,10 +31,12 @@ fun PrimaryButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val shape = RoundedCornerShape(WanderingTableRadius.xl)
     Box(
         modifier = modifier
+            .then(if (enabled) Modifier else Modifier.alpha(0.5f))
             .shadow(
                 elevation = 12.dp,
                 shape = shape,
@@ -42,6 +45,7 @@ fun PrimaryButton(
             )
             .background(MaterialTheme.colorScheme.secondary, shape)
             .clickable(
+                enabled = enabled,
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = onClick,

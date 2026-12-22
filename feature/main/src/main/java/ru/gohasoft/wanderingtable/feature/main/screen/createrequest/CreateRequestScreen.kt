@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import ru.gohasoft.wanderingtable.feature.main.mapper.toDateTimeLabel
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -118,6 +119,32 @@ private fun CreateRequestContent(
                 )
             }
 
+            FieldLabel(stringResource(R.string.booking_duration))
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(WanderingTableSpacing.s),
+            ) {
+                val presets = listOf(60, 90, 120)
+                presets.forEach { minutes ->
+                    SelectableChip(
+                        text = stringResource(R.string.booking_minutes, minutes),
+                        variant = if (state.durationMinutes == minutes) SelectableChipVariant.Selected
+                        else SelectableChipVariant.Option,
+                        onClick = { onEvent(CreateRequestEvent.DurationSelected(minutes)) },
+                    )
+                }
+                val custom = state.durationMinutes !in presets
+                SelectableChip(
+                    text = if (custom) stringResource(R.string.booking_minutes, state.durationMinutes)
+                    else stringResource(R.string.booking_custom),
+                    variant = if (custom) SelectableChipVariant.Selected else SelectableChipVariant.Option,
+                    onClick = { onEvent(CreateRequestEvent.CustomDuration(state.durationMinutes.toString())) },
+                )
+            }
+            Text(
+                text = stringResource(R.string.booking_end, state.end.toDateTimeLabel()),
+                style = MaterialTheme.typography.bodyMedium,
+            )
             FieldLabel(stringResource(R.string.create_request_label_players))
             QuantityStepper(
                 value = state.playersNeeded,
@@ -146,9 +173,18 @@ private fun CreateRequestContent(
 
             DropdownField(
                 label = stringResource(R.string.create_request_label_table),
-                value = state.table,
+                value = when {
+                    state.tableIds.isEmpty() -> stringResource(R.string.tables_optional)
+                    state.selectedTables.size != state.tableIds.size ->
+                        stringResource(R.string.tables_selected, state.tableIds.size)
+                    else -> state.selectedTables.joinToString(", ") { it.name }
+                },
                 onClick = { onEvent(CreateRequestEvent.OnTableFieldClick) },
             )
+
+            if (state.selectionChanged) {
+                Text(stringResource(R.string.tables_changed), color = MaterialTheme.colorScheme.error)
+            }
 
             MultilineTextField(
                 label = stringResource(R.string.create_request_label_note),
@@ -167,7 +203,7 @@ private fun CreateRequestContent(
 
             Spacer(Modifier.weight(1f))
 
-            if (state.isSubmitting) {
+            if (state.isSubmitting || (state.tablesLoading && state.tableIds.isNotEmpty())) {
                 LoadingState()
             } else {
                 PrimaryButton(
@@ -203,7 +239,6 @@ private fun CreateRequestContentPreview() {
                 selectedGameId = "1",
                 dateLabel = "Jul 16",
                 timeLabel = "18:00",
-                table = "Table 2",
             ),
             onEvent = {},
         )

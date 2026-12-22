@@ -44,6 +44,7 @@ fun NewsCard(
     modifier: Modifier = Modifier,
     badgeText: String? = null,
     badgeVariant: TagBadgeVariant = TagBadgeVariant.Gold,
+    cover: (@Composable () -> Unit)? = null,
 ) {
     val extended = MaterialTheme.extendedColors
     Column(
@@ -58,6 +59,7 @@ fun NewsCard(
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        cover?.invoke()
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,

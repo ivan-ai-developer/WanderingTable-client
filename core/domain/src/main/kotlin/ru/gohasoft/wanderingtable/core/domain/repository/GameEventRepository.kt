@@ -4,6 +4,7 @@ import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.domain.model.event.GameEvent
+import ru.gohasoft.wanderingtable.core.domain.model.event.PlayerResult
 import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventStatus
 
 interface GameEventRepository {
@@ -26,6 +27,7 @@ interface GameEventRepository {
         durationMinutes: Int,
         minParticipants: Int,
         maxParticipants: Int,
+        tableIds: List<String>,
     ): Flow<Result<GameEvent>>
 
     /** Takes a seat. Fails with [ru.gohasoft.wanderingtable.core.domain.exception.NetworkException.Conflict]
@@ -34,6 +36,10 @@ interface GameEventRepository {
 
     /** Frees the caller's seat. The creator cannot leave — they cancel instead. */
     fun leave(eventId: String): Flow<Result<Unit>>
+
+    fun start(eventId: String): Flow<Result<GameEvent>>
+
+    fun finish(eventId: String, results: List<PlayerResult>): Flow<Result<GameEvent>>
 
     /** Creator-only. The event stays readable with [GameEventStatus.CANCELLED]. */
     fun cancel(eventId: String): Flow<Result<GameEvent>>

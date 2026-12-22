@@ -102,6 +102,11 @@ private fun ClubAdminBody(
             .padding(WanderingTableSpacing.m),
         verticalArrangement = Arrangement.spacedBy(WanderingTableSpacing.m),
     ) {
+        SecondaryButton(
+            text = stringResource(R.string.tables_admin),
+            modifier = Modifier.fillMaxWidth(),
+            onClick = { onEvent(ClubAdminEvent.OnTablesClick) },
+        )
         SectionCaption(stringResource(R.string.club_admin_section_my_roles))
         Text(
             text = stringResource(R.string.club_admin_my_roles_hint),

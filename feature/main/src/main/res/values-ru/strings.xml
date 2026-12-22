@@ -56,10 +56,14 @@
     <!-- Детали партии -->
     <string name="game_detail_error_title">Не удалось загрузить партию</string>
     <string name="game_detail_label_date_time">Дата и время</string>
-    <string name="game_detail_label_location">Место</string>
+    <string name="game_detail_label_table">Стол</string>
+    <string name="game_detail_table_unknown">Не указан</string>
+    <string name="game_detail_host">Организатор: %1$s</string>
+    <string name="game_detail_member">Участник клуба</string>
+    <string name="game_detail_win_rate">Победы: %1$s%%</string>
+    <string name="game_detail_no_plays">Нет партий</string>
     <string name="game_detail_label_players">Игроки</string>
     <string name="game_detail_label_note">Заметка организатора</string>
-    <string name="game_detail_location_club">В клубе</string>
     <string name="game_detail_players_joined">%1$s из %2$s набрано</string>
     <string name="game_detail_leave_action">Выйти из партии</string>
     <string name="game_detail_cancel_action">Отменить партию</string>
@@ -109,13 +113,15 @@
     <string name="create_request_label_time">Время</string>
     <string name="create_request_label_players">Нужно игроков</string>
     <string name="create_request_label_skill">Уровень</string>
-    <string name="create_request_label_table">Стол</string>
+    <string name="create_request_label_table">Столы (необязательно)</string>
     <string name="create_request_label_note">Заметка (необязательно)</string>
     <string name="create_request_note_placeholder">Играю впервые, с радостью разберу правила вместе.</string>
     <string name="create_request_skill_beginner">Новичок</string>
     <string name="create_request_skill_any">Любой</string>
     <string name="create_request_skill_expert">Опытный</string>
-    <string name="create_request_table_picker_title">Выберите стол</string>
+    <string name="create_request_table_picker_title">Выбор столов</string>
+    <string name="table_picker_busy">Занят · %1$s</string>
+    <string name="table_picker_maintenance">Техобслуживание · %1$s</string>
     <string name="create_request_submit">Создать заявку</string>
     <string name="create_request_posted">Заявка опубликована.</string>
     <string name="create_request_error_no_game">Сначала выберите игру.</string>
@@ -131,12 +137,20 @@
     <string name="create_news_submit">Опубликовать</string>
     <string name="create_news_posted">Новость опубликована.</string>
     <string name="create_news_error_no_title">Заголовок обязателен.</string>
-    <string name="create_news_error_forbidden">У вас больше нет прав публиковать новости.</string>
-    <string name="create_news_error_bad_request">Сервер отклонил новость. Проверьте заголовок.</string>
+    <string name="create_news_error_forbidden">У вас нет прав на сохранение этой новости.</string>
+    <string name="create_news_error_bad_request">Проверьте изображение и убедитесь, что в заголовке не больше 200 символов.</string>
+    <string name="edit_news_title">Редактировать новость</string>
+    <string name="edit_news_submit">Сохранить изменения</string>
+    <string name="edit_news_saved">Изменения сохранены.</string>
+    <string name="news_image_add">Добавить изображение</string>
+    <string name="news_image_change">Заменить изображение</string>
+    <string name="news_image_remove">Убрать изображение</string>
+    <string name="news_image_description">Обложка новости</string>
+    <string name="news_image_preview_error">Не удалось показать изображение.</string>
+    <string name="news_image_upload_error">Не удалось прикрепить изображение. Выберите другое или уберите его.</string>
 
     <!-- Детали новости -->
     <string name="news_detail_error_title">Не удалось загрузить новость</string>
-    <string name="news_detail_cover_placeholder">обложка</string>
     <string name="news_byline_you">Опубликовано %1$s · вами</string>
     <string name="news_byline_club">Опубликовано %1$s · клубом</string>
 
@@ -169,12 +183,35 @@
     <string name="profile_level_regular">Завсегдатай</string>
     <string name="profile_level_strategist">Стратег</string>
     <string name="profile_level_master">Мастер</string>
-    <string name="profile_menu_my_games">Мои партии</string>
-    <string name="profile_menu_opponent_requests">Заявки на партии</string>
     <string name="profile_menu_notification_settings">Настройки уведомлений</string>
     <string name="profile_menu_club_admin">Администрирование клуба</string>
 
     <!-- Администрирование клуба -->
+    <string name="club_tables">Столы</string>
+    <string name="tables_admin">Столы клуба</string>
+    <string name="tables_add">Добавить стол</string>
+    <string name="tables_delete">Удалить</string>
+    <string name="tables_release">Снять бронь</string>
+    <string name="tables_maintain">Занять для обслуживания</string>
+    <string name="tables_name">Название</string>
+    <string name="tables_description">Описание</string>
+    <string name="tables_free">Свободен</string>
+    <string name="tables_reserved">Занят событием «%1$s»</string>
+    <string name="tables_maintenance">На техобслуживании</string>
+    <string name="tables_release_warning">Снять бронь стола «%1$s» для события «%2$s» на %3$s? Само событие и другие брони сохранятся.</string>
+    <string name="tables_delete_warning">Удалить стол «%1$s» без возможности восстановления?</string>
+    <string name="tables_empty">Столов пока нет. Добавьте стол, чтобы его можно было выбрать для события.</string>
+    <string name="tables_stale">Состояние стола изменилось. Проверьте его перед повторной попыткой.</string>
+    <string name="tables_refresh">Обновить</string>
+    <string name="tables_clear">Сбросить</string>
+    <string name="tables_done">Готово</string>
+    <string name="tables_optional">Без стола</string>
+    <string name="tables_selected">Выбрано столов: %1$d</string>
+    <string name="tables_picker_hint">Можно выбрать несколько столов или оставить заявку без стола. Для выбора доступны столы, свободные на всё время партии.</string>
+    <string name="tables_none_free">Нет свободных столов. Заявку можно опубликовать без стола.</string>
+    <string name="tables_changed">Некоторые столы уже недоступны. Проверьте выбор перед публикацией.</string>
+    <string name="tables_load_failed">Не удалось загрузить столы</string>
+
     <string name="club_admin_title">Администрирование клуба</string>
     <string name="club_admin_error_title">Не удалось загрузить аккаунт</string>
     <string name="club_admin_section_my_roles">Ваши роли</string>
@@ -198,10 +235,7 @@
     <string name="club_admin_error_forbidden">Это может сделать только заведующий клуба.</string>
     <string name="club_admin_error_last_manager">В клубе должен остаться хотя бы один заведующий, и снять роль с себя нельзя.</string>
     <string name="club_admin_error_bad_role">Сервер не распознал эту роль.</string>
-    <string name="profile_menu_account_settings">Настройки аккаунта</string>
-    <string name="profile_menu_club_membership">Членство в клубе</string>
     <string name="profile_menu_log_out">Выйти</string>
-    <string name="profile_not_available_yet">Пока недоступно.</string>
     <string name="notification_settings_permission_title">Перейти в настройки?</string>
     <string name="notification_settings_permission_message">Чтобы включить или выключить пуш-уведомления, перейдите в настройки уведомлений приложения в Android.</string>
     <string name="notification_settings_open_settings">Настройки</string>
@@ -220,4 +254,36 @@
     <string name="event_detail_joined">Вы присоединились к событию.</string>
     <string name="event_detail_left">Вы покинули событие.</string>
     <string name="event_detail_cancelled">Событие отменено.</string>
+    <string name="play_start">Начать партию</string>
+    <string name="play_finish">Завершить партию</string>
+    <string name="play_missing">Не хватает игроков для старта: %1$d</string>
+    <string name="play_running">Партия идёт</string>
+    <string name="play_started">Партия началась</string>
+    <string name="play_finished">Партия завершена</string>
+    <string name="play_changed">Состав или статус партии изменился. Обновляем…</string>
+    <string name="play_results">Результаты партии</string>
+    <string name="play_score">Очки</string>
+    <string name="play_place">Место (от 1)</string>
+    <string name="play_win">Победа</string>
+    <string name="play_loss">Поражение</string>
+    <string name="play_draw">Ничья</string>
+    <string name="play_back">Назад</string>
+    <string name="play_retry">Не удалось загрузить правила подсчёта. Повторить</string>
+    <string name="play_confirm">Сохранить и завершить</string>
+    <string name="play_cancelled">Партия отменена</string>
+    <string name="booking_duration">Длительность партии</string>
+    <string name="booking_minutes">%1$d мин</string>
+    <string name="booking_minutes_field">Минуты (от 1)</string>
+    <string name="booking_custom">Своя</string>
+    <string name="booking_end">Окончание · %1$s</string>
+    <string name="booking_range">%1$s – %2$s</string>
+    <string name="booking_invalid_end">Окончание должно быть позже начала и текущего времени.</string>
+    <string name="booking_overlap">На это время уже есть бронь. Выберите другой интервал.</string>
+    <string name="booking_previous">Раньше</string>
+    <string name="booking_next">Позже</string>
+    <string name="booking_empty">На этот день броней нет</string>
+    <string name="booking_open">С %1$s · бессрочно</string>
+    <string name="booking_start">Начало</string>
+    <string name="booking_until">Окончание</string>
+    <string name="booking_indefinite">Без даты окончания</string>
 </resources>

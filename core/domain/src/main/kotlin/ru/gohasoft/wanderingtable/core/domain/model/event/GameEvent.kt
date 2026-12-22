@@ -26,9 +26,20 @@ data class GameEvent(
     val durationMinutes: Int?,
     /** Ids of the participants. Only populated when a single event is loaded, `null` in lists. */
     val participants: List<String>?,
+    val tables: List<ClubTable> = emptyList(),
+    val tableNumber: Int? = null,
+    val members: List<EventMember> = emptyList(),
 ) {
 
     val hasFreeSeats: Boolean get() = participantsCount < maxParticipants
 
     val seatsLeft: Int get() = (maxParticipants - participantsCount).coerceAtLeast(0)
 }
+
+data class EventMember(
+    val id: String,
+    val name: String,
+    val wins: Int,
+    val gameWins: Int,
+    val gamePlays: Int,
+)

@@ -12,8 +12,11 @@ internal sealed interface CreateRequestEvent {
     data object OnPlayersIncrement : CreateRequestEvent
     data object OnPlayersDecrement : CreateRequestEvent
     data class OnSkillSelected(val skillLevel: SkillLevelUi) : CreateRequestEvent
+    data class DurationSelected(val minutes: Int) : CreateRequestEvent
+    data class CustomDuration(val value: String?) : CreateRequestEvent
     data object OnTableFieldClick : CreateRequestEvent
-    data class OnTablePicked(val table: String) : CreateRequestEvent
+    data class OnTablePicked(val id: String) : CreateRequestEvent
+    data object OnClearTables : CreateRequestEvent
     data object OnTablePickerDismissed : CreateRequestEvent
     data class OnNoteChanged(val note: String) : CreateRequestEvent
     data object OnSubmitClick : CreateRequestEvent

@@ -7,6 +7,8 @@ import ru.gohasoft.wanderingtable.data.main.local.db.dao.GameDao
 import ru.gohasoft.wanderingtable.data.main.local.db.dao.GameEventDao
 import ru.gohasoft.wanderingtable.data.main.local.db.dao.NewsDao
 import ru.gohasoft.wanderingtable.data.main.local.db.dao.ProfileDao
+import ru.gohasoft.wanderingtable.data.main.local.db.dao.TableScheduleDao
+import ru.gohasoft.wanderingtable.data.main.local.db.dao.TableScheduleDbo
 import ru.gohasoft.wanderingtable.data.main.local.dbo.CachedProfileDbo
 import ru.gohasoft.wanderingtable.data.main.local.dbo.GameDbo
 import ru.gohasoft.wanderingtable.data.main.local.dbo.GameEventDbo
@@ -22,17 +24,20 @@ import ru.gohasoft.wanderingtable.data.main.local.dbo.NewsItemDbo
  */
 @Database(
     entities = [
+        TableScheduleDbo::class,
         GameDbo::class,
         GameEventDbo::class,
         GameEventScopeDbo::class,
         NewsItemDbo::class,
         CachedProfileDbo::class,
     ],
-    version = 2,
+    version = 4,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)
 internal abstract class MainDatabase : RoomDatabase() {
+
+    abstract fun tableScheduleDao(): TableScheduleDao
 
     abstract fun gameDao(): GameDao
 

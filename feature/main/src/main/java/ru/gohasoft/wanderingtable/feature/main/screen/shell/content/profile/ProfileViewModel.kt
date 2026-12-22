@@ -21,14 +21,10 @@ import ru.gohasoft.wanderingtable.core.presentation.navigation.command.NewRoot
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.ShowSnackbar
 import ru.gohasoft.wanderingtable.core.presentation.navigation.router.Router
 import ru.gohasoft.wanderingtable.core.presentation.utils.SnackbarScreenConfig
-import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource.StringResource
 import ru.gohasoft.wanderingtable.core.presentation.viewmodel.MviViewModel
-import ru.gohasoft.wanderingtable.feature.main.R
 import ru.gohasoft.wanderingtable.feature.main.mapper.toLoadError
 import ru.gohasoft.wanderingtable.feature.main.mapper.toProfileUi
-import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.profile.ProfileEvent.OnAccountSettingsClick
 import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.profile.ProfileEvent.OnClubAdminClick
-import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.profile.ProfileEvent.OnClubMembershipClick
 import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.profile.ProfileEvent.OnLogOutClick
 import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.profile.ProfileEvent.OnNotificationSettingsClick
 import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.profile.ProfileEvent.OnRetryClick
@@ -51,6 +47,8 @@ internal class ProfileViewModel @Inject constructor(
     /** The offline-first read never completes, so a retry replaces the collection rather than
      *  stacking a second one on top of it. */
     private var loadJob: Job? = null
+    private var hasResumed = false
+    private var fetchPending = false
 
     init {
         load()
@@ -58,9 +56,14 @@ internal class ProfileViewModel @Inject constructor(
 
     override fun onEvent(event: ProfileEvent) {
         when (event) {
+            ProfileEvent.OnResume -> {
+                // The tab shares its ViewModel across visits. Another player may have finished a game.
+                if (hasResumed) load()
+                hasResumed = true
+            }
+            ProfileEvent.OnRefresh -> load(manual = true)
             OnNotificationSettingsClick -> router.execute(Forward(NotificationSettingsScreen))
             OnClubAdminClick -> router.execute(Forward(ClubAdminScreen))
-            OnAccountSettingsClick, OnClubMembershipClick -> showNotAvailableYet()
             OnLogOutClick -> logOut()
             OnRetryClick -> load()
         }
@@ -71,26 +74,33 @@ internal class ProfileViewModel @Inject constructor(
      * when it lands. Only an empty cache with a failed refresh is an error state — being offline
      * with a stored profile shows the stored one, stale statistics and all.
      */
-    private fun load() {
+    private fun load(manual: Boolean = false) {
+        if (state.value.isLoggingOut) return
+        if (fetchPending) {
+            // A pull during the opening request can use the same response.
+            if (manual) _state.update { it.copy(isRefreshing = true) }
+            return
+        }
         loadJob?.cancel()
+        fetchPending = true
+        _state.update { it.copy(isLoading = it.profile == null, isRefreshing = manual, error = null) }
         loadJob = viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
             userRepository.getProfile().collect { result ->
-                val profile = result.data
+                fetchPending = result is Result.Loading
+                val error = (result as? Result.Error)?.error?.toLoadError()
+                val notifyFailure = state.value.isRefreshing && !state.value.isLoggingOut
                 _state.update { current ->
-                    when {
-                        profile != null -> current.copy(
-                            isLoading = false,
-                            error = null,
-                            profile = profile.toProfileUi(),
-                        )
-
-                        else -> current.copy(
-                            isLoading = result is Result.Loading,
-                            error = (result as? Result.Error)?.error?.toLoadError(),
-                            profile = null,
-                        )
-                    }
+                    val profile = result.data?.toProfileUi()
+                        ?: current.profile.takeUnless { result is Result.Success }
+                    current.copy(
+                        profile = profile,
+                        isLoading = fetchPending && profile == null,
+                        isRefreshing = current.isRefreshing && fetchPending,
+                        error = if (profile == null) error else null,
+                    )
+                }
+                if (notifyFailure && error != null && state.value.profile != null) {
+                    router.execute(ShowSnackbar(SnackbarScreenConfig { message(error) }))
                 }
             }
         }
@@ -114,13 +124,5 @@ internal class ProfileViewModel @Inject constructor(
             authRepository.logOut().firstSuccessOrErrorResult()
             router.execute(NewRoot(appEntryScreens.login()))
         }
-    }
-
-    private fun showNotAvailableYet() {
-        router.execute(
-            ShowSnackbar(
-                SnackbarScreenConfig { message(StringResource(R.string.profile_not_available_yet)) }
-            )
-        )
     }
 }

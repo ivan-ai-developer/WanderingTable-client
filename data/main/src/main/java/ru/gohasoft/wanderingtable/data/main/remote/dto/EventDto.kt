@@ -22,4 +22,16 @@ internal data class EventDto(
     val startsAt: String? = null,
     val durationMinutes: Int? = null,
     val participants: List<String>? = null,
+    val tables: List<ClubTableDto>? = null,
+    val tableNumber: Int? = null,
+    val members: List<EventMemberDto>? = null,
+)
+
+@Serializable
+internal data class EventMemberDto(
+    val id: String,
+    val name: String,
+    val wins: Int,
+    val gameWins: Int,
+    val gamePlays: Int,
 )

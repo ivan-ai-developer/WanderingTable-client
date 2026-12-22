@@ -28,7 +28,6 @@ import ru.gohasoft.wanderingtable.feature.main.fake.FakeUserRepository
 import ru.gohasoft.wanderingtable.feature.main.screen.shell.MainShellEvent
 import ru.gohasoft.wanderingtable.feature.main.screen.shell.MainShellViewModel
 import ru.gohasoft.wanderingtable.feature.main.screen.shell.MainTab
-import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.games.GamesFilter
 
 class MainShellViewModelTest {
 
@@ -92,20 +91,6 @@ class MainShellViewModelTest {
         val restored = createViewModel(savedStateHandle)
 
         assertThat(restored.state.value.tab).isEqualTo(MainTab.GAMES)
-    }
-
-    @Test
-    fun `opening games from another tab carries the requested filter once`() = runTest {
-        val viewModel = createViewModel()
-
-        viewModel.onEvent(MainShellEvent.OnOpenGames(GamesFilter.MY_GAMES))
-
-        assertThat(viewModel.state.value.tab).isEqualTo(MainTab.GAMES)
-        assertThat(viewModel.state.value.pendingGamesFilter).isEqualTo(GamesFilter.MY_GAMES)
-
-        viewModel.onEvent(MainShellEvent.OnGamesFilterConsumed)
-
-        assertThat(viewModel.state.value.pendingGamesFilter).isEqualTo(null)
     }
 
     @Test

@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.Flow
 import ru.gohasoft.wanderingtable.core.data.repository.ResultFlow
 import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.domain.model.event.GameEvent
+import ru.gohasoft.wanderingtable.core.domain.model.event.PlayerResult
 import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventStatus
 import ru.gohasoft.wanderingtable.core.domain.repository.GameEventRepository
 import ru.gohasoft.wanderingtable.data.main.local.LocalDataSource
@@ -13,6 +14,8 @@ import ru.gohasoft.wanderingtable.data.main.mapper.toGameEvent
 import ru.gohasoft.wanderingtable.data.main.mapper.toGameEvents
 import ru.gohasoft.wanderingtable.data.main.remote.RemoteDataSource
 import ru.gohasoft.wanderingtable.data.main.remote.dto.CreateRegularGameRequestDto
+import ru.gohasoft.wanderingtable.data.main.remote.dto.FinishGameDto
+import ru.gohasoft.wanderingtable.data.main.remote.dto.toDto
 
 /**
  * The two schedule lists — the club's and the user's own — are cached under separate scopes,
@@ -63,6 +66,7 @@ internal class OfflineFirstGameEventRepository @Inject constructor(
         durationMinutes: Int,
         minParticipants: Int,
         maxParticipants: Int,
+        tableIds: List<String>,
     ): Flow<Result<GameEvent>> = ResultFlow.onlineOnly {
         val event = remoteDataSource.createRegularGame(
             CreateRegularGameRequestDto(
@@ -73,6 +77,7 @@ internal class OfflineFirstGameEventRepository @Inject constructor(
                 durationMinutes = durationMinutes,
                 minParticipants = minParticipants,
                 maxParticipants = maxParticipants,
+                tableIds = tableIds,
             )
         ).toGameEvent()
         localDataSource.cacheCreatedEvent(event)
@@ -85,10 +90,22 @@ internal class OfflineFirstGameEventRepository @Inject constructor(
     override fun leave(eventId: String): Flow<Result<Unit>> =
         ResultFlow.onlineOnly { remoteDataSource.leaveEvent(eventId) }
 
-    override fun cancel(eventId: String): Flow<Result<GameEvent>> =
+    override fun start(eventId: String) = changeStatus {
+        remoteDataSource.startEvent(eventId).toGameEvent()
+    }
+
+    override fun finish(eventId: String, results: List<PlayerResult>) = changeStatus {
+        remoteDataSource.finishEvent(eventId, FinishGameDto(results.map { it.toDto() })).toGameEvent()
+    }
+
+    override fun cancel(eventId: String) = changeStatus {
+        remoteDataSource.cancelEvent(eventId).toGameEvent()
+    }
+
+    private fun changeStatus(request: suspend () -> GameEvent): Flow<Result<GameEvent>> =
         ResultFlow.onlineOnly {
-            val event = remoteDataSource.cancelEvent(eventId).toGameEvent()
-            localDataSource.cacheCancelledEvent(event)
+            val event = request()
+            localDataSource.cacheUpdatedEvent(event)
             event
         }
 }

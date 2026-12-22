@@ -14,8 +14,14 @@ interface NewsRepository {
      */
     fun getNewsItem(newsId: String): Flow<Result<NewsItem>>
 
-    /** Upsert: passing an existing [newsId] edits that post, `null` creates one. */
-    fun postNews(newsId: String?, title: String, content: String): Flow<Result<NewsItem>>
+    /** A null [newsId] creates a post. Omit both image options to keep the current cover. */
+    fun postNews(
+        newsId: String?,
+        title: String,
+        content: String,
+        imageUri: String? = null,
+        removeImage: Boolean = false,
+    ): Flow<Result<NewsItem>>
 
     fun deleteNews(newsId: String): Flow<Result<Unit>>
 }

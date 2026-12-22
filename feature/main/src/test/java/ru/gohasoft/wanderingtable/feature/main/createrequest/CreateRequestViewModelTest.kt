@@ -1,6 +1,7 @@
 package ru.gohasoft.wanderingtable.feature.main.createrequest
 
 import androidx.lifecycle.SavedStateHandle
+import ru.gohasoft.wanderingtable.core.domain.model.event.TableReservation
 import assertk.assertThat
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
@@ -14,6 +15,9 @@ import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import ru.gohasoft.wanderingtable.core.domain.Result
+import ru.gohasoft.wanderingtable.core.domain.exception.NetworkException
+import ru.gohasoft.wanderingtable.feature.main.fake.FakeClubTableRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeGameEventRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeGameRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeRouter
@@ -27,6 +31,7 @@ class CreateRequestViewModelTest {
     private val testDispatcher = UnconfinedTestDispatcher()
     private lateinit var router: FakeRouter
     private lateinit var gameRepository: FakeGameRepository
+    private val tableRepository = FakeClubTableRepository()
     private lateinit var gameEventRepository: FakeGameEventRepository
 
     @BeforeEach
@@ -53,22 +58,25 @@ class CreateRequestViewModelTest {
     }
 
     /**
-     * The design's skill and table controls have no server field. This pins that they never leak
-     * into the request — the note is the only free text that travels.
+     * The table has a separate field and must not be appended to the note.
      */
     @Test
-    fun `skill level and table stay on the device`() = runTest {
+    fun `multiple table IDs are posted and skill level stays local`() = runTest {
         val viewModel = createViewModel()
         viewModel.onEvent(CreateRequestEvent.OnGameSelected("g1"))
         viewModel.onEvent(CreateRequestEvent.OnPlayersIncrement)
         viewModel.onEvent(CreateRequestEvent.OnSkillSelected(SkillLevelUi.EXPERT))
-        viewModel.onEvent(CreateRequestEvent.OnTablePicked("Table 4"))
+        viewModel.onEvent(CreateRequestEvent.OnTableFieldClick)
+        viewModel.onEvent(CreateRequestEvent.OnTablePicked("a"))
+        viewModel.onEvent(CreateRequestEvent.OnTablePicked("b"))
+        viewModel.onEvent(CreateRequestEvent.OnTablePickerDismissed)
         viewModel.onEvent(CreateRequestEvent.OnNoteChanged("Beginners welcome"))
 
         viewModel.onEvent(CreateRequestEvent.OnSubmitClick)
 
         val posted = gameEventRepository.createdRequests.single()
         assertThat(posted.gameId).isEqualTo("g1")
+        assertThat(posted.tableIds).isEqualTo(listOf("a", "b"))
         assertThat(posted.description).isEqualTo("Beginners welcome")
         assertThat(posted.title).isEqualTo("Settlers of Catan")
     }
@@ -146,8 +154,90 @@ class CreateRequestViewModelTest {
 
         viewModel.onEvent(CreateRequestEvent.OnSubmitClick)
 
+        assertThat(gameEventRepository.createdRequests.single().tableIds).isEmpty()
         assertThat(gameEventRepository.createdRequests.single().maxParticipants).isEqualTo(2)
         assertThat(savedStateHandle.get<String>("draft_note")).isNull()
+    }
+
+    @Test
+    fun `another refresh removes a table that is no longer available`() = runTest {
+        val vm = createViewModel()
+        vm.onEvent(CreateRequestEvent.OnTableFieldClick)
+        vm.onEvent(CreateRequestEvent.OnTablePicked("a"))
+        assertThat(vm.state.value.tableIds).isEqualTo(setOf("a"))
+        tableRepository.tables = emptyList()
+        tableRepository.refresh()
+        assertThat(vm.state.value.tableIds).isEmpty()
+        assertThat(vm.state.value.selectionChanged).isEqualTo(true)
+    }
+
+    @Test
+    fun `on conflict the draft keeps available tables and the note without reposting`() = runTest {
+        val saved = SavedStateHandle()
+        val vm = createViewModel(saved)
+        vm.onEvent(CreateRequestEvent.OnGameSelected("g1"))
+        vm.onEvent(CreateRequestEvent.OnPlayersIncrement)
+        vm.onEvent(CreateRequestEvent.OnNoteChanged("Evening"))
+        vm.onEvent(CreateRequestEvent.OnTableFieldClick)
+        vm.onEvent(CreateRequestEvent.OnTablePicked("a"))
+        vm.onEvent(CreateRequestEvent.OnTablePicked("b"))
+        vm.onEvent(CreateRequestEvent.OnTablePickerDismissed)
+        tableRepository.tables = tableRepository.tables.filterNot { it.id == "a" }
+        gameEventRepository.createResult = Result.Error(NetworkException.Conflict())
+        vm.onEvent(CreateRequestEvent.OnSubmitClick)
+
+        assertThat(vm.state.value.isTablePickerVisible).isEqualTo(true)
+        assertThat(vm.state.value.selectionChanged).isEqualTo(true)
+        assertThat(vm.state.value.tableIds).isEqualTo(setOf("b"))
+        assertThat(gameEventRepository.createdRequests.size).isEqualTo(1)
+        val restored = createViewModel(saved)
+        assertThat(restored.state.value.tableIds).isEqualTo(setOf("b"))
+        assertThat(restored.state.value.note).isEqualTo("Evening")
+        assertThat(tableRepository.freeOnlyRequested).isEqualTo(false)
+    }
+
+    @Test
+    fun `a duration change rechecks selected tables and survives restore and publication`() = runTest {
+        val saved = SavedStateHandle()
+        val vm = createViewModel(saved)
+        vm.onEvent(CreateRequestEvent.OnGameSelected("g1"))
+        vm.onEvent(CreateRequestEvent.OnPlayersIncrement)
+        vm.onEvent(CreateRequestEvent.OnTableFieldClick)
+        vm.onEvent(CreateRequestEvent.OnTablePicked("a"))
+        vm.onEvent(CreateRequestEvent.OnTablePickerDismissed)
+        tableRepository.tables = emptyList()
+        vm.onEvent(CreateRequestEvent.DurationSelected(135))
+        vm.onEvent(CreateRequestEvent.DurationSelected(0))
+        val start = vm.state.value.start
+        assertThat(tableRepository.interval).isEqualTo(start to start.plusSeconds(135 * 60L))
+        assertThat(vm.state.value.tableIds).isEmpty()
+        assertThat(vm.state.value.selectionChanged).isEqualTo(true)
+        val restored = createViewModel(saved)
+        restored.onEvent(CreateRequestEvent.OnSubmitClick)
+        assertThat(gameEventRepository.createdRequests.single().durationMinutes).isEqualTo(135)
+    }
+
+    @Test
+    fun `picker keeps all conflicts visible and only allows free tables`() = runTest {
+        val vm = createViewModel()
+        val start = vm.state.value.start
+        val first = TableReservation("1", "a", "event", "Chess", false, start.minusSeconds(600), start.plusSeconds(60))
+        val next = TableReservation("2", "a", "service", null, true, start.plusSeconds(600), null)
+        val all = tableRepository.tables
+        tableRepository.tables = listOf(all.first().copy(reservations = listOf(first, next)), all.last())
+        vm.onEvent(CreateRequestEvent.OnTableFieldClick)
+        vm.onEvent(CreateRequestEvent.OnTablePicked("a"))
+        vm.onEvent(CreateRequestEvent.OnTablePicked("b"))
+        assertThat(vm.state.value.tables.size).isEqualTo(2)
+        assertThat(vm.state.value.tables.first().reservations).isEqualTo(listOf(first, next))
+        assertThat(vm.state.value.tableIds).isEqualTo(setOf("b"))
+
+        tableRepository.tables = listOf(all.last().copy(reservations = listOf(first.copy(tableId = "b"))))
+        vm.onEvent(CreateRequestEvent.OnTableFieldClick)
+        vm.onEvent(CreateRequestEvent.OnTablePicked("b"))
+        assertThat(vm.state.value.tables.single().id).isEqualTo("b")
+        assertThat(vm.state.value.tableIds).isEmpty()
+        assertThat(vm.state.value.selectionChanged).isEqualTo(true)
     }
 
     private fun createViewModel(
@@ -157,5 +247,6 @@ class CreateRequestViewModelTest {
         router = router,
         gameRepository = gameRepository,
         gameEventRepository = gameEventRepository,
+        tableRepository = tableRepository,
     )
 }

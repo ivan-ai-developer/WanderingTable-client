@@ -74,13 +74,10 @@ private fun MainShellContent(
             )
 
             MainTab.GAMES -> GamesContent(
-                pendingFilter = state.pendingGamesFilter,
-                onPendingFilterConsumed = { onEvent(MainShellEvent.OnGamesFilterConsumed) },
                 contentPadding = contentPadding,
             )
 
             MainTab.PROFILE -> ProfileContent(
-                onOpenGames = { filter -> onEvent(MainShellEvent.OnOpenGames(filter)) },
                 contentPadding = contentPadding,
             )
         }

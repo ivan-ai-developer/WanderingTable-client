@@ -8,6 +8,8 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 import ru.gohasoft.wanderingtable.data.main.remote.dto.CreateRegularGameRequestDto
 import ru.gohasoft.wanderingtable.data.main.remote.dto.EventDto
+import ru.gohasoft.wanderingtable.data.main.remote.dto.FinishGameDto
+import ru.gohasoft.wanderingtable.data.main.remote.dto.FinishedGameDto
 import ru.gohasoft.wanderingtable.data.main.remote.dto.PageDto
 
 /**
@@ -45,7 +47,12 @@ internal interface EventsApi {
     @DELETE("events/{id}/leave")
     suspend fun leave(@Path("id") id: String)
 
-    /** Creator or club manager only. The event stays readable as `CANCELLED`. */
+    @POST("events/{id}/start")
+    suspend fun start(@Path("id") id: String): EventDto
+
+    @POST("events/{id}/finish")
+    suspend fun finish(@Path("id") id: String, @Body body: FinishGameDto): FinishedGameDto
+
     @DELETE("events/{id}")
     suspend fun cancel(@Path("id") id: String): EventDto
 }

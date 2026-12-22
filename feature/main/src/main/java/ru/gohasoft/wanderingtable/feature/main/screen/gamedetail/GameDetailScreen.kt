@@ -12,7 +12,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextButton
+import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventStatus
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -28,7 +32,6 @@ import ru.gohasoft.wanderingtable.core.presentation.utils.resource.getText
 import ru.gohasoft.wanderingtable.core.presentation.viewmodel.MviContent
 import ru.gohasoft.wanderingtable.core.uikit.components.appbar.BackTopBar
 import ru.gohasoft.wanderingtable.core.uikit.components.avatar.RoundedSquareAvatar
-import ru.gohasoft.wanderingtable.core.uikit.components.avatar.StackedAvatarGroup
 import ru.gohasoft.wanderingtable.core.uikit.components.badge.TagBadge
 import ru.gohasoft.wanderingtable.core.uikit.components.badge.TagBadgeVariant
 import ru.gohasoft.wanderingtable.core.uikit.components.button.PrimaryButton
@@ -84,7 +87,13 @@ private fun GameDetailContent(
                 onActionClick = { onEvent(GameDetailEvent.OnRetryClick) },
             )
 
-            else -> GameDetailBody(state = state, onEvent = onEvent)
+            else -> PullToRefreshBox(
+                isRefreshing = state.isRefreshing,
+                onRefresh = { onEvent(GameDetailEvent.OnRefresh) },
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                GameDetailBody(state = state, onEvent = onEvent)
+            }
         }
     }
 }
@@ -131,10 +140,14 @@ private fun GameDetailBody(
                 value = dateTime,
             )
         }
-        state.locationLabel?.let { location ->
+        if (!state.isCompetition || state.tableNames.isNotEmpty()) {
             DetailRow(
-                label = stringResource(R.string.game_detail_label_location),
-                value = location.getText(),
+                label = stringResource(
+                    if (state.tableNames.size > 1) R.string.club_tables else R.string.game_detail_label_table,
+                ),
+                value = state.tableNames.joinToString(", ").ifEmpty {
+                    state.tableNumber?.toString() ?: stringResource(R.string.game_detail_table_unknown)
+                },
             )
         }
         state.playersLabel?.let { players ->
@@ -144,8 +157,30 @@ private fun GameDetailBody(
             )
         }
 
-        if (state.participantInitials.isNotEmpty()) {
-            StackedAvatarGroup(initials = state.participantInitials.take(3), extraCount = 0)
+        state.players.forEach { player ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(WanderingTableSpacing.s),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RoundedSquareAvatar(initials = player.initials)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(player.name.getText(), style = MaterialTheme.typography.titleMedium)
+                    player.level?.let {
+                        Text(
+                            text = it.getText(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.extendedColors.caption,
+                        )
+                    }
+                }
+                player.winRateLabel?.let {
+                    Text(
+                        text = it.getText(),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+            }
         }
 
         state.note?.let { note ->
@@ -154,10 +189,49 @@ private fun GameDetailBody(
 
         Spacer(modifier = Modifier.weight(1f))
 
+        if (state.showStart) {
+            if (state.missingPlayers > 0) {
+                Text(
+                    text = stringResource(R.string.play_missing, state.missingPlayers),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            Button(
+                modifier = Modifier.fillMaxWidth(),
+                enabled = state.canStart,
+                onClick = { onEvent(GameDetailEvent.OnStartClick) },
+            ) { Text(stringResource(R.string.play_start)) }
+        }
+
+        if (state.showFinish && !state.isActionInProgress) {
+            if (state.resultType == null || state.players.isEmpty()) {
+                TextButton(enabled = !state.isBusy, onClick = { onEvent(GameDetailEvent.OnRetryClick) }) {
+                    Text(stringResource(R.string.play_retry))
+                }
+            } else {
+                PrimaryButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !state.isBusy,
+                    text = stringResource(R.string.play_finish),
+                    onClick = { onEvent(GameDetailEvent.OnFinishClick) },
+                )
+            }
+        }
+        if (state.editingResults) {
+            ResultsDialog(state, onEvent)
+        }
+
         val actionLabel = state.action.labelRes(state.isCompetition)
-        if (actionLabel != null && !state.isActionInProgress) {
+        if (state.showStart && state.action == GameDetailAction.CANCEL) {
+            TextButton(
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !state.isBusy,
+                onClick = { onEvent(GameDetailEvent.OnPrimaryActionClick) },
+            ) { Text(stringResource(R.string.game_detail_cancel_action), color = MaterialTheme.colorScheme.error) }
+        } else if (actionLabel != null && !state.isActionInProgress) {
             PrimaryButton(
                 modifier = Modifier.fillMaxWidth(),
+                enabled = !state.isBusy,
                 text = stringResource(actionLabel),
                 onClick = { onEvent(GameDetailEvent.OnPrimaryActionClick) },
             )
@@ -165,9 +239,16 @@ private fun GameDetailBody(
         if (state.isActionInProgress) {
             LoadingState()
         }
-        if (state.action == GameDetailAction.NONE) {
+        if (state.action == GameDetailAction.NONE && !state.showFinish && !state.showStart) {
             Text(
-                text = stringResource(if (state.isCompetition) R.string.event_detail_no_action else R.string.game_detail_no_action),
+                text = stringResource(
+                    when (state.status) {
+                        GameEventStatus.IN_PROGRESS -> R.string.play_running
+                        GameEventStatus.FINISHED -> R.string.play_finished
+                        GameEventStatus.CANCELLED -> R.string.play_cancelled
+                        else -> if (state.isCompetition) R.string.event_detail_no_action else R.string.game_detail_no_action
+                    },
+                ),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.extendedColors.caption,
             )
@@ -205,9 +286,9 @@ private fun GameDetailContentPreview() {
                 hostInitials = "?",
                 skillLabel = TextResource.DynamicString("Any level"),
                 dateTimeLabel = "Sat, Jul 12 · 19:00",
-                locationLabel = TextResource.DynamicString("At the club"),
+                tableNumber = 3,
                 playersLabel = TextResource.DynamicString("1 of 2 joined"),
-                participantInitials = listOf("?"),
+                players = listOf(PlayerUi(TextResource.DynamicString("Alex"), "A", null, TextResource.DynamicString("67%"), "preview")),
                 note = "Beginners welcome — happy to walk through the rules.",
                 action = GameDetailAction.JOIN,
             ),

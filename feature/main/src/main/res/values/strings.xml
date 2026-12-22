@@ -56,10 +56,14 @@
     <!-- Game detail -->
     <string name="game_detail_error_title">Could not load this game</string>
     <string name="game_detail_label_date_time">Date &amp; time</string>
-    <string name="game_detail_label_location">Location</string>
+    <string name="game_detail_label_table">Table</string>
+    <string name="game_detail_table_unknown">Not specified</string>
+    <string name="game_detail_host">Hosted by %1$s</string>
+    <string name="game_detail_member">Club member</string>
+    <string name="game_detail_win_rate">Win rate: %1$s%%</string>
+    <string name="game_detail_no_plays">No plays yet</string>
     <string name="game_detail_label_players">Players</string>
     <string name="game_detail_label_note">Note from host</string>
-    <string name="game_detail_location_club">At the club</string>
     <string name="game_detail_players_joined">%1$s of %2$s joined</string>
     <string name="game_detail_leave_action">Leave Game</string>
     <string name="game_detail_cancel_action">Cancel Game</string>
@@ -109,13 +113,15 @@
     <string name="create_request_label_time">Time</string>
     <string name="create_request_label_players">Players needed</string>
     <string name="create_request_label_skill">Skill level</string>
-    <string name="create_request_label_table">Table / location</string>
+    <string name="create_request_label_table">Tables (optional)</string>
     <string name="create_request_label_note">Note (optional)</string>
     <string name="create_request_note_placeholder">First time playing this one, happy to learn the rules together.</string>
     <string name="create_request_skill_beginner">Beginner</string>
     <string name="create_request_skill_any">Any</string>
     <string name="create_request_skill_expert">Expert</string>
-    <string name="create_request_table_picker_title">Pick a table</string>
+    <string name="create_request_table_picker_title">Choose tables</string>
+    <string name="table_picker_busy">Booked · %1$s</string>
+    <string name="table_picker_maintenance">Maintenance · %1$s</string>
     <string name="create_request_submit">Post Request</string>
     <string name="create_request_posted">Your request is live.</string>
     <string name="create_request_error_no_game">Pick a game first.</string>
@@ -131,12 +137,20 @@
     <string name="create_news_submit">Publish</string>
     <string name="create_news_posted">Your post is live.</string>
     <string name="create_news_error_no_title">A headline is required.</string>
-    <string name="create_news_error_forbidden">You no longer have permission to post club news.</string>
-    <string name="create_news_error_bad_request">The server rejected this post. Check the headline.</string>
+    <string name="create_news_error_forbidden">You don’t have permission to save this post.</string>
+    <string name="create_news_error_bad_request">Check the image and make sure the headline is at most 200 characters.</string>
+    <string name="edit_news_title">Edit post</string>
+    <string name="edit_news_submit">Save changes</string>
+    <string name="edit_news_saved">Changes saved.</string>
+    <string name="news_image_add">Add image</string>
+    <string name="news_image_change">Change image</string>
+    <string name="news_image_remove">Remove image</string>
+    <string name="news_image_description">Post cover</string>
+    <string name="news_image_preview_error">Could not load the image preview.</string>
+    <string name="news_image_upload_error">Could not attach the image. Choose a different image or remove it.</string>
 
     <!-- News detail -->
     <string name="news_detail_error_title">Could not load this post</string>
-    <string name="news_detail_cover_placeholder">cover photo</string>
     <string name="news_byline_you">Posted %1$s · by you</string>
     <string name="news_byline_club">Posted %1$s · by the club</string>
 
@@ -169,12 +183,35 @@
     <string name="profile_level_regular">Regular</string>
     <string name="profile_level_strategist">Strategist</string>
     <string name="profile_level_master">Master</string>
-    <string name="profile_menu_my_games">My Games</string>
-    <string name="profile_menu_opponent_requests">Find Opponent Requests</string>
     <string name="profile_menu_notification_settings">Notification Settings</string>
     <string name="profile_menu_club_admin">Club Administration</string>
 
     <!-- Club administration -->
+    <string name="club_tables">Tables</string>
+    <string name="tables_admin">Club tables</string>
+    <string name="tables_add">Add table</string>
+    <string name="tables_delete">Delete</string>
+    <string name="tables_release">Release</string>
+    <string name="tables_maintain">Block for maintenance</string>
+    <string name="tables_name">Name</string>
+    <string name="tables_description">Description</string>
+    <string name="tables_free">Available</string>
+    <string name="tables_reserved">Booked for %1$s</string>
+    <string name="tables_maintenance">Under maintenance</string>
+    <string name="tables_release_warning">Release table “%1$s” for “%2$s” at %3$s? The event and other reservations will remain.</string>
+    <string name="tables_delete_warning">Permanently delete table “%1$s”?</string>
+    <string name="tables_empty">No tables yet. Add a table to make it available for events.</string>
+    <string name="tables_stale">The table has changed. Check its current status before trying again.</string>
+    <string name="tables_refresh">Refresh</string>
+    <string name="tables_clear">Clear</string>
+    <string name="tables_done">Done</string>
+    <string name="tables_optional">No table</string>
+    <string name="tables_selected">Tables selected: %1$d</string>
+    <string name="tables_picker_hint">Select one or more tables, or leave this blank. Choose tables that are free for the entire game.</string>
+    <string name="tables_none_free">No tables available. You can still publish without a table.</string>
+    <string name="tables_changed">Some tables are no longer available. Review your selection before publishing.</string>
+    <string name="tables_load_failed">Could not load tables</string>
+
     <string name="club_admin_title">Club Administration</string>
     <string name="club_admin_error_title">Could not load your account</string>
     <string name="club_admin_section_my_roles">Your roles</string>
@@ -198,10 +235,7 @@
     <string name="club_admin_error_forbidden">Only a club manager can do that.</string>
     <string name="club_admin_error_last_manager">The club must keep at least one manager, and you cannot remove the role from yourself.</string>
     <string name="club_admin_error_bad_role">The server did not recognise that role.</string>
-    <string name="profile_menu_account_settings">Account Settings</string>
-    <string name="profile_menu_club_membership">Club Membership</string>
     <string name="profile_menu_log_out">Log Out</string>
-    <string name="profile_not_available_yet">Not available yet.</string>
     <string name="notification_settings_permission_title">Open settings?</string>
     <string name="notification_settings_permission_message">To turn push notifications on or off, open the app’s notification settings in Android.</string>
     <string name="notification_settings_open_settings">Settings</string>
@@ -220,4 +254,36 @@
     <string name="event_detail_joined">You joined the event.</string>
     <string name="event_detail_left">You left the event.</string>
     <string name="event_detail_cancelled">Event cancelled.</string>
+    <string name="play_start">Start game</string>
+    <string name="play_finish">Finish game</string>
+    <string name="play_missing">Additional players needed to start: %1$d</string>
+    <string name="play_running">In progress</string>
+    <string name="play_started">Game started</string>
+    <string name="play_finished">Game finished</string>
+    <string name="play_changed">The roster or game status changed. Refreshing…</string>
+    <string name="play_results">Game results</string>
+    <string name="play_score">Points</string>
+    <string name="play_place">Place (1 or higher)</string>
+    <string name="play_win">Win</string>
+    <string name="play_loss">Loss</string>
+    <string name="play_draw">Draw</string>
+    <string name="play_back">Back</string>
+    <string name="play_retry">Could not load scoring rules. Retry</string>
+    <string name="play_confirm">Save results and finish</string>
+    <string name="play_cancelled">Game cancelled</string>
+    <string name="booking_duration">Game duration</string>
+    <string name="booking_minutes">%1$d min</string>
+    <string name="booking_minutes_field">Minutes (at least 1)</string>
+    <string name="booking_custom">Custom</string>
+    <string name="booking_end">Ends %1$s</string>
+    <string name="booking_range">%1$s – %2$s</string>
+    <string name="booking_invalid_end">Pick an end after the start and later than now.</string>
+    <string name="booking_overlap">This table is already booked for part of that time. Choose another period.</string>
+    <string name="booking_previous">Earlier</string>
+    <string name="booking_next">Later</string>
+    <string name="booking_empty">No reservations on this day</string>
+    <string name="booking_open">From %1$s · no end date</string>
+    <string name="booking_start">Start</string>
+    <string name="booking_until">End</string>
+    <string name="booking_indefinite">No end date</string>
 </resources>

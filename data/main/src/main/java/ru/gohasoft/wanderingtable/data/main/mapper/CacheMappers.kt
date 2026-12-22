@@ -100,6 +100,7 @@ internal fun NewsItem.toNewsItemDbo(position: Int): NewsItemDbo = NewsItemDbo(
     createdAt = createdAt.toEpochMilli(),
     ownerId = ownerId,
     position = position,
+    imageUrl = imageUrl,
 )
 
 internal fun List<NewsItemDbo>.toNewsItemsFromCache(): List<NewsItem> = map(NewsItemDbo::toNewsItem)
@@ -110,6 +111,7 @@ internal fun NewsItemDbo.toNewsItem(): NewsItem = NewsItem(
     content = content,
     createdAt = Instant.ofEpochMilli(createdAt),
     ownerId = ownerId,
+    imageUrl = imageUrl,
 )
 
 internal fun UserProfile.toCachedProfileDbo(): CachedProfileDbo = CachedProfileDbo(

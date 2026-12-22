@@ -1,6 +1,12 @@
 package ru.gohasoft.wanderingtable.feature.main.screen.gamedetail
 
 import androidx.lifecycle.viewModelScope
+import ru.gohasoft.wanderingtable.core.domain.model.game.Game
+import ru.gohasoft.wanderingtable.core.domain.model.user.Role
+import ru.gohasoft.wanderingtable.core.domain.exception.NetworkException
+import kotlin.math.roundToInt
+import ru.gohasoft.wanderingtable.feature.main.mapper.toInitials
+import ru.gohasoft.wanderingtable.feature.main.mapper.winsToLevelLabel
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -66,45 +72,83 @@ internal class GameDetailViewModel @AssistedInject constructor(
     override fun onEvent(event: GameDetailEvent) {
         when (event) {
             GameDetailEvent.OnResume -> {
-                if (hasResumed && !_state.value.isLoading && !_state.value.isActionInProgress) load()
+                if (hasResumed) refresh()
                 hasResumed = true
             }
+            GameDetailEvent.OnRefresh -> refresh()
+            GameDetailEvent.OnStartClick -> changeStatus(start = true)
+            GameDetailEvent.OnFinishClick -> _state.update {
+                if (it.showFinish && !it.isBusy) it.copy(editingResults = true) else it
+            }
+            GameDetailEvent.OnDismissResults -> _state.update {
+                if (it.isActionInProgress) it else it.copy(editingResults = false)
+            }
+            is GameDetailEvent.OnResultChanged -> _state.update {
+                if (it.editingResults && !it.isActionInProgress) {
+                    it.copy(submitError = null, entries = it.entries + (event.id to event.value))
+                } else it
+            }
+            GameDetailEvent.OnSubmitResults -> changeStatus(start = false)
             OnBackClick -> router.execute(Back())
             OnPrimaryActionClick -> runPrimaryAction()
-            OnRetryClick -> load()
+            OnRetryClick -> if (!state.value.isBusy) load()
         }
     }
 
-    private fun load() {
+    private fun refresh() {
+        val current = state.value
+        if (!current.isBusy && !current.editingResults) load(refreshing = current.isLoaded)
+    }
+
+    private fun load(refreshing: Boolean = false) {
+        _state.update {
+            if (refreshing) it.copy(isRefreshing = true)
+            else GameDetailState()
+        }
         viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
-            val userId = authRepository.getSession().firstSuccessOrErrorData()?.user?.id
+            val user = authRepository.getSession().firstSuccessOrErrorData()?.user
             val result = gameEventRepository.getEvent(screen.eventId).firstSuccessOrErrorResult()
             val event = result?.data
             if (result is Result.Error || event == null) {
-                val error = (result as? Result.Error)?.error
-                _state.update { current ->
-                    current.copy(
-                        isLoading = false,
-                        error = error?.toLoadError() ?: StringResource(R.string.main_error_not_found),
-                    )
+                val cause = (result as? Result.Error)?.error
+                val error = cause?.toLoadError() ?: StringResource(R.string.main_error_not_found)
+                if (refreshing && cause != null && cause !is NetworkException.NotFound) {
+                    _state.update { it.copy(isRefreshing = false) }
+                    showSnackbar(error)
+                } else {
+                    _state.update { GameDetailState(isLoading = false, error = error) }
                 }
                 return@launch
             }
-            val gameName = gameRepository.getGame(event.gameId).firstSuccessOrErrorData()?.name
-            _state.value = event.toDetailState(userId = userId, gameName = gameName)
+            val game = gameRepository.getGame(event.gameId).firstSuccessOrErrorData()
+            _state.update {
+                event.toDetailState(user?.id, user?.name, Role.CLUB_MANAGER in user?.roles.orEmpty(), game)
+            }
         }
     }
 
-    private fun GameEvent.toDetailState(userId: String?, gameName: String?): GameDetailState {
+    private fun GameEvent.toDetailState(
+        userId: String?,
+        userName: String?,
+        manager: Boolean,
+        game: Game?,
+    ): GameDetailState {
         val isCompetition = type == GameEventType.SINGLE_TOURNAMENT ||
             type == GameEventType.CHAMPIONSHIP || type == GameEventType.LEAGUE
+        val byId = members.associateBy { it.id }
+        fun displayName(id: String) = byId[id]?.name?.takeIf { it.isNotBlank() }
+            ?: userName?.takeIf { id == userId && it.isNotBlank() }
+        val host = displayName(creatorId)
         val isCreator = creatorId == userId
         val isParticipant = userId != null && participants?.contains(userId) == true
         val isOpen = status == GameEventStatus.PLANNED
         return GameDetailState(
             isLoading = false,
-            title = if (isCompetition) title else gameName ?: title,
+            title = if (isCompetition) title else game?.name ?: title,
+            status = status,
+            canManage = type == GameEventType.REGULAR_GAME && (isCreator || manager),
+            missingPlayers = (minParticipants - participantsCount).coerceAtLeast(0),
+            resultType = game?.resultType,
             isCompetition = isCompetition,
             eventTypeLabel = when (type) {
                 GameEventType.REGULAR_GAME -> null
@@ -113,22 +157,43 @@ internal class GameDetailViewModel @AssistedInject constructor(
                 GameEventType.CHAMPIONSHIP -> StringResource(R.string.event_type_championship)
                 GameEventType.LEAGUE -> StringResource(R.string.event_type_league)
             },
-            hostLine = if (isCreator) {
-                StringResource(R.string.games_hosted_by_you)
-            } else {
-                StringResource(R.string.games_hosted_by_member)
+            hostLine = when {
+                isCreator -> StringResource(R.string.games_hosted_by_you)
+                host != null -> StringResource(R.string.game_detail_host, listOf(host))
+                else -> StringResource(R.string.games_hosted_by_member)
             },
-            // Ids are all the server gives for other members, so avatars stay anonymous.
-            hostInitials = if (isCreator) "ME" else "?",
+            hostInitials = host.orEmpty().toInitials(),
             skillLabel = if (isCompetition) null else StringResource(R.string.games_skill_any),
-            dateTimeLabel = startsAt?.toDateTimeLabel(),
-            // The server models no table or venue for a play; the club is the only location.
-            locationLabel = StringResource(R.string.game_detail_location_club),
+            dateTimeLabel = startsAt?.let { start ->
+                val end = durationMinutes?.let { start.plusSeconds(it * 60L) }
+                if (end == null) start.toDateTimeLabel()
+                else "${start.toDateTimeLabel()} – ${end.toDateTimeLabel()}"
+            },
+            tableNames = tables.map { it.name },
+            tableNumber = tableNumber,
             playersLabel = StringResource(
                 R.string.game_detail_players_joined,
                 listOf(participantsCount.toString(), maxParticipants.toString()),
             ),
-            participantInitials = List(participantsCount) { "?" },
+            players = participants.orEmpty().map { id ->
+                val member = byId[id]
+                val name = displayName(id)
+                PlayerUi(
+                    id = id,
+                    name = name?.let { TextResource.DynamicString(it) }
+                        ?: StringResource(R.string.game_detail_member),
+                    initials = name.orEmpty().toInitials(),
+                    level = member?.let { winsToLevelLabel(it.wins) },
+                    winRateLabel = when {
+                        !isOpen || member == null -> null
+                        member.gamePlays == 0 -> StringResource(R.string.game_detail_no_plays)
+                        else -> {
+                            val percent = (100.0 * member.gameWins / member.gamePlays).roundToInt()
+                            StringResource(R.string.game_detail_win_rate, listOf(percent.toString()))
+                        }
+                    },
+                )
+            },
             note = description?.takeIf(String::isNotBlank),
             action = when {
                 !isOpen -> GameDetailAction.NONE
@@ -140,9 +205,39 @@ internal class GameDetailViewModel @AssistedInject constructor(
         )
     }
 
+    private fun changeStatus(start: Boolean) {
+        val current = _state.value
+        if (current.isBusy) return
+        val request = if (start) {
+            if (!current.canStart) return
+            gameEventRepository.start(screen.eventId)
+        } else {
+            if (!current.showFinish || !current.editingResults) return
+            gameEventRepository.finish(screen.eventId, current.results() ?: return)
+        }
+        _state.update { it.copy(isActionInProgress = true) }
+        viewModelScope.launch {
+            val result = request.firstSuccessOrErrorResult()
+            if (result is Result.Error) {
+                _state.update { it.copy(isActionInProgress = false) }
+                if (result.error is NetworkException.Conflict) {
+                    showSnackbar(StringResource(R.string.play_changed))
+                    load()
+                } else if (start) {
+                    showSnackbar(result.error.toLoadError())
+                } else {
+                    _state.update { it.copy(submitError = result.error.toLoadError()) }
+                }
+                return@launch
+            }
+            showSnackbar(StringResource(if (start) R.string.play_started else R.string.play_finished))
+            load()
+        }
+    }
+
     private fun runPrimaryAction() {
         val current = _state.value
-        if (current.isActionInProgress) return
+        if (current.isBusy) return
         val action = current.action
         if (action == GameDetailAction.NONE) return
 

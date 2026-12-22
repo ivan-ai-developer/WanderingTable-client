@@ -10,8 +10,10 @@ import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
+import retrofit2.Invocation
 import retrofit2.Retrofit
 import ru.gohasoft.wanderingtable.core.network.BuildConfig
+import ru.gohasoft.wanderingtable.core.network.SkipBodyLogging
 import ru.gohasoft.wanderingtable.core.network.auth.AuthInterceptor
 import ru.gohasoft.wanderingtable.core.network.auth.TokenAuthenticator
 
@@ -68,9 +70,13 @@ object NetworkModule {
 
     private fun OkHttpClient.Builder.withDebugLogging(): OkHttpClient.Builder = apply {
         if (BuildConfig.DEBUG) {
-            addInterceptor(
-                HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BODY }
-            )
+            val logger = HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BODY }
+            val summary = HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC }
+            addInterceptor { chain ->
+                val method = chain.request().tag(Invocation::class.java)?.method()
+                val skipBody = method?.isAnnotationPresent(SkipBodyLogging::class.java) == true
+                if (skipBody) summary.intercept(chain) else logger.intercept(chain)
+            }
         }
     }
 }

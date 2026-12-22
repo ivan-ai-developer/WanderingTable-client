@@ -8,13 +8,16 @@ import ru.gohasoft.wanderingtable.core.domain.exception.NetworkException
 import ru.gohasoft.wanderingtable.core.domain.model.news.NewsItem
 import ru.gohasoft.wanderingtable.core.domain.repository.NewsRepository
 import ru.gohasoft.wanderingtable.data.main.local.LocalDataSource
+import ru.gohasoft.wanderingtable.data.main.local.NewsImageDataSource
 import ru.gohasoft.wanderingtable.data.main.mapper.toNewsItem
 import ru.gohasoft.wanderingtable.data.main.mapper.toNewsItems
 import ru.gohasoft.wanderingtable.data.main.remote.RemoteDataSource
+import ru.gohasoft.wanderingtable.data.main.remote.dto.UpsertNoteRequestDto
 
 internal class OfflineFirstNewsRepository @Inject constructor(
     private val remoteDataSource: RemoteDataSource,
     private val localDataSource: LocalDataSource,
+    private val images: NewsImageDataSource,
 ) : NewsRepository {
 
     override fun getNews(): Flow<Result<List<NewsItem>>> = ResultFlow.offlineFirst(
@@ -43,8 +46,24 @@ internal class OfflineFirstNewsRepository @Inject constructor(
         },
     )
 
-    override fun postNews(newsId: String?, title: String, content: String): Flow<Result<NewsItem>> =
-        ResultFlow.onlineOnly { remoteDataSource.upsertNews(newsId, title, content).toNewsItem() }
+    override fun postNews(
+        newsId: String?,
+        title: String,
+        content: String,
+        imageUri: String?,
+        removeImage: Boolean,
+    ): Flow<Result<NewsItem>> = ResultFlow.onlineOnly {
+        val request = UpsertNoteRequestDto(
+            id = newsId,
+            title = title,
+            content = content,
+            imageBase64 = imageUri?.let { images.encode(it) },
+            removeImage = removeImage,
+        )
+        val post = remoteDataSource.upsertNews(request).toNewsItem()
+        localDataSource.saveNewsItem(post)
+        post
+    }
 
     override fun deleteNews(newsId: String): Flow<Result<Unit>> =
         ResultFlow.onlineOnly { remoteDataSource.deleteNews(newsId) }
