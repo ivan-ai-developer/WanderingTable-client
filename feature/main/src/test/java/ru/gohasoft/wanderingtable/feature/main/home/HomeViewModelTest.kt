@@ -1,12 +1,16 @@
 package ru.gohasoft.wanderingtable.feature.main.home
 
 import assertk.assertThat
+import assertk.assertions.containsExactly
 import assertk.assertions.hasSize
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isNotNull
 import assertk.assertions.isNull
+import assertk.assertions.isTrue
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -18,6 +22,7 @@ import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.domain.exception.NetworkException
 import ru.gohasoft.wanderingtable.core.domain.model.Session
 import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventStatus
+import ru.gohasoft.wanderingtable.core.domain.model.news.NewsFeed
 import ru.gohasoft.wanderingtable.core.domain.model.user.User
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeAuthRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeGameEventRepository
@@ -103,6 +108,76 @@ class HomeViewModelTest {
         assertThat(viewModel.state.value.visibleNews).hasSize(5)
     }
 
+    @Test
+    fun `only the expanded feed loads another page and repeated events are ignored`() = runTest {
+        val first = List(3) { TestGameEvents.news(id = "post-$it") }
+        val pending = MutableStateFlow<Result<NewsFeed>>(Result.Loading())
+        newsRepository.getNewsResult = Result.Success(NewsFeed(first, nextPage = 1))
+        newsRepository.pages[1] = pending
+        val viewModel = createViewModel()
+        val loadMore = HomeEvent.OnLoadNewsPage(1)
+
+        assertThat(viewModel.state.value.canShowAllNews).isTrue()
+        viewModel.onEvent(loadMore)
+        assertThat(newsRepository.requestedPages).containsExactly(0)
+        viewModel.onEvent(HomeEvent.OnSeeAllNewsClick)
+        viewModel.onEvent(loadMore)
+        viewModel.onEvent(loadMore)
+        assertThat(viewModel.state.value.isLoadingMore).isTrue()
+        assertThat(viewModel.state.value.visibleNews).hasSize(3)
+
+        val all = first + TestGameEvents.news(id = "older")
+        pending.value = Result.Success(NewsFeed(all, nextPage = null))
+        viewModel.onEvent(loadMore)
+        assertThat(newsRepository.requestedPages).containsExactly(0, 1)
+        assertThat(viewModel.state.value.isLoadingMore).isFalse()
+        assertThat(viewModel.state.value.visibleNews.map { it.id }).isEqualTo(all.map { it.id })
+        assertThat(viewModel.state.value.nextNewsPage).isNull()
+    }
+
+    @Test
+    fun `a failed next page leaves the list visible and retries the same page`() = runTest {
+        val first = List(4) { TestGameEvents.news(id = "post-$it") }
+        newsRepository.getNewsResult = Result.Success(NewsFeed(first, nextPage = 1))
+        newsRepository.pages[1] = flowOf(Result.Error(NetworkException.NoInternet()))
+        val viewModel = createViewModel()
+        viewModel.onEvent(HomeEvent.OnSeeAllNewsClick)
+        viewModel.onEvent(HomeEvent.OnLoadNewsPage(1))
+
+        assertThat(viewModel.state.value.nextPageError).isNotNull()
+        assertThat(viewModel.state.value.error).isNull()
+        assertThat(viewModel.state.value.visibleNews).hasSize(4)
+        val all = first + TestGameEvents.news(id = "older")
+        newsRepository.pages[1] = flowOf(Result.Success(NewsFeed(all, nextPage = 2)))
+        viewModel.onEvent(HomeEvent.OnLoadNewsPage(1))
+        viewModel.onEvent(HomeEvent.OnLoadNewsPage(1))
+
+        assertThat(newsRepository.requestedPages).containsExactly(0, 1, 1)
+        assertThat(viewModel.state.value.nextNewsPage).isEqualTo(2)
+        assertThat(viewModel.state.value.nextPageError).isNull()
+        assertThat(viewModel.state.value.visibleNews).hasSize(5)
+    }
+
+    @Test
+    fun `refresh cancels a pending page and starts again from the first page`() = runTest {
+        val first = NewsFeed(listOf(TestGameEvents.news(id = "old")), nextPage = 1)
+        newsRepository.getNewsResult = Result.Success(first)
+        val pending = MutableStateFlow<Result<NewsFeed>>(Result.Loading(first))
+        newsRepository.pages[1] = pending
+        val viewModel = createViewModel()
+        viewModel.onEvent(HomeEvent.OnSeeAllNewsClick)
+        viewModel.onEvent(HomeEvent.OnLoadNewsPage(1))
+        newsRepository.getNewsResult = Result.Success(NewsFeed(listOf(TestGameEvents.news(id = "new")), null))
+
+        viewModel.onEvent(HomeEvent.OnRefresh)
+        pending.value = Result.Success(first)
+
+        assertThat(newsRepository.requestedPages).containsExactly(0, 1, 0)
+        assertThat(viewModel.state.value.news.single().id).isEqualTo("new")
+        assertThat(viewModel.state.value.nextNewsPage).isNull()
+        assertThat(viewModel.state.value.isLoadingMore).isFalse()
+    }
+
     /** The schedule is a nice-to-have on Home; only a broken feed turns the screen into an error. */
     @Test
     fun `a failed schedule still renders the news feed`() = runTest {
@@ -119,7 +194,7 @@ class HomeViewModelTest {
 
     @Test
     fun `a failed feed with nothing cached is an error state`() = runTest {
-        newsRepository.getNewsResult = Result.Error(NetworkException.NoInternet())
+        newsRepository.getNewsResult = Result.Error(NetworkException.NoInternet(), NewsFeed(emptyList(), null))
 
         val viewModel = createViewModel()
 
@@ -131,7 +206,7 @@ class HomeViewModelTest {
     fun `a failed refresh keeps the cached feed on screen`() = runTest {
         newsRepository.getNewsResult = Result.Error(
             error = NetworkException.NoInternet(),
-            data = listOf(TestGameEvents.news()),
+            data = NewsFeed(listOf(TestGameEvents.news()), nextPage = null),
         )
 
         val viewModel = createViewModel()

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -52,7 +53,7 @@ internal fun GamesContent(
 }
 
 @Composable
-private fun GamesScreenContent(
+internal fun GamesScreenContent(
     state: GamesState,
     onEvent: (GamesEvent) -> Unit,
     contentPadding: PaddingValues,
@@ -88,16 +89,20 @@ private fun GamesScreenContent(
             modifier = Modifier.fillMaxSize(),
         ) {
             when {
-                state.isLoading -> LoadingState()
+                state.isLoading -> LoadingState(modifier = Modifier.padding(contentPadding))
 
                 state.error != null -> MessageState(
+                    modifier = Modifier.verticalScroll(rememberScrollState()).padding(contentPadding),
                     title = stringResource(R.string.games_error_title),
                     subtitle = state.error.getText(),
                     actionText = stringResource(R.string.main_action_retry),
                     onActionClick = { onEvent(GamesEvent.OnRetryClick) },
                 )
 
-                state.visibleGames.isEmpty() -> LazyColumn(Modifier.fillMaxSize()) {
+                state.visibleGames.isEmpty() -> LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = contentPadding,
+                ) {
                     item {
                         MessageState(
                             modifier = Modifier.fillParentMaxSize(),

@@ -4,12 +4,15 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Instant
 import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.gohasoft.wanderingtable.core.domain.Result
@@ -17,7 +20,7 @@ import ru.gohasoft.wanderingtable.core.domain.firstSuccessOrErrorData
 import ru.gohasoft.wanderingtable.core.domain.model.game.Game
 import ru.gohasoft.wanderingtable.core.domain.model.event.GameEvent
 import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventStatus
-import ru.gohasoft.wanderingtable.core.domain.model.news.NewsItem
+import ru.gohasoft.wanderingtable.core.domain.model.news.NewsFeed
 import ru.gohasoft.wanderingtable.core.domain.repository.AuthRepository
 import ru.gohasoft.wanderingtable.core.domain.repository.GameEventRepository
 import ru.gohasoft.wanderingtable.core.domain.repository.GameRepository
@@ -59,6 +62,7 @@ internal class HomeViewModel @Inject constructor(
     /** The offline-first reads never complete, so a retry replaces the collection rather than
      *  stacking a second one on top of it. */
     private var loadJob: Job? = null
+    private val newsRequest = MutableStateFlow(NewsRequest(0))
 
     init {
         load()
@@ -69,6 +73,7 @@ internal class HomeViewModel @Inject constructor(
             OnNextGameClick -> navigateToNextGame()
             is OnNewsClick -> router.execute(Forward(NewsDetailScreen(newsId = event.newsId)))
             OnSeeAllNewsClick -> _state.update { it.copy(showAllNews = true) }
+            is HomeEvent.OnLoadNewsPage -> loadNewsPage(event.page)
             HomeEvent.OnRefresh -> if (!_state.value.isRefreshing) load(refresh = true)
             OnRetryClick -> load()
         }
@@ -79,10 +84,30 @@ internal class HomeViewModel @Inject constructor(
         router.execute(Forward(GameDetailScreen(eventId = eventId)))
     }
 
+    private fun loadNewsPage(page: Int) {
+        val current = state.value
+        if (!current.showAllNews || current.nextNewsPage != page ||
+            current.isLoadingMore || current.isRefreshing
+        ) return
+        _state.update { it.copy(isLoadingMore = true, nextPageError = null) }
+        newsRequest.value = NewsRequest(page)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
     private fun load(refresh: Boolean = false) {
         loadJob?.cancel()
+        newsRequest.value = NewsRequest(0)
         loadJob = viewModelScope.launch {
-            _state.update { it.copy(isLoading = !refresh, isRefreshing = refresh, error = null) }
+            _state.update {
+                it.copy(
+                    isLoading = !refresh,
+                    isRefreshing = refresh,
+                    isLoadingMore = false,
+                    nextPageError = null,
+                    nextNewsPage = null,
+                    error = null,
+                )
+            }
 
             val userId = authRepository.getSession().firstSuccessOrErrorData()?.user?.id
             val myGames = userId
@@ -92,8 +117,10 @@ internal class HomeViewModel @Inject constructor(
             combine(
                 gameRepository.getGames(),
                 myGames,
-                newsRepository.getNews(),
-            ) { games, mine, news -> Digest(games, mine, news) }
+                newsRequest.flatMapLatest { request ->
+                    newsRepository.getNews(request.page).map { request to it }
+                },
+            ) { games, mine, (request, news) -> Digest(games, mine, request, news) }
                 .collect { digest -> render(userId, digest) }
         }
     }
@@ -104,18 +131,22 @@ internal class HomeViewModel @Inject constructor(
      * card out.
      */
     private fun render(userId: String?, digest: Digest) {
+        if (digest.request !== newsRequest.value) return
+        val appending = digest.request.page > 0
+        if (appending && digest.news.isLoading) return
         val pending = digest.games is Result.Loading ||
             digest.myGames is Result.Loading ||
             digest.news is Result.Loading
         if (_state.value.isRefreshing && pending) return
 
-        val news = digest.news.data
-        if (news == null) {
+        val feed = digest.news.data
+        val failure = (digest.news as? Result.Error)?.error?.toLoadError()
+        if (!appending && feed?.items.isNullOrEmpty() && !digest.news.isSuccess) {
             _state.update { current ->
                 current.copy(
                     isRefreshing = false,
                     isLoading = digest.news is Result.Loading,
-                    error = (digest.news as? Result.Error)?.error?.toLoadError(),
+                    error = failure,
                 )
             }
             return
@@ -127,21 +158,28 @@ internal class HomeViewModel @Inject constructor(
             current.copy(
                 isRefreshing = false,
                 isLoading = false,
+                isLoadingMore = false,
+                nextNewsPage = if (appending && failure != null) digest.request.page else feed?.nextPage,
+                nextPageError = failure.takeIf { appending },
                 error = null,
                 nextGame = nextGame?.toGameEventUi(
                     games = catalogue,
                     currentUserId = userId,
                     joinedEventIds = setOf(nextGame.id),
                 ),
-                news = news.map { item: NewsItem -> item.toNewsItemUi(currentUserId = userId) },
+                news = feed?.items?.map { it.toNewsItemUi(currentUserId = userId) } ?: current.news,
             )
         }
     }
 
+    /** A retry of the same page must start a new collection and ignore the previous result. */
+    private class NewsRequest(val page: Int)
+
     private data class Digest(
         val games: Result<List<Game>>,
         val myGames: Result<List<GameEvent>>,
-        val news: Result<List<NewsItem>>,
+        val request: NewsRequest,
+        val news: Result<NewsFeed>,
     )
 
     /** `GET /users/{id}/games` comes back newest-first; Home wants the soonest one still ahead. */

@@ -16,6 +16,9 @@ interface GameEventRepository {
     /** A single event, with its `participants` filled in. */
     fun getEvent(eventId: String): Flow<Result<GameEvent>>
 
+    /** JPEG for the host or a current participant, fetched independently of the roster. */
+    fun getMemberAvatar(eventId: String, userId: String): Flow<Result<ByteArray>>
+
     /** Plays the given user took part in, most recent first. */
     fun getUserGames(userId: String): Flow<Result<List<GameEvent>>>
 

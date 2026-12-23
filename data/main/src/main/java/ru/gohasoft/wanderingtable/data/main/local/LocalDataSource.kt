@@ -76,9 +76,17 @@ internal class LocalDataSource @Inject constructor(
     fun getNewsItem(newsId: String): Flow<NewsItem?> =
         newsDao.observeNewsItem(newsId).map { it?.toNewsItem() }
 
-    suspend fun saveNews(news: List<NewsItem>) = newsDao.replaceAll(news.toNewsItemDbos())
+    suspend fun saveNewsPage(news: List<NewsItem>, offset: Int) {
+        val rows = news.toNewsItemDbos(offset)
+        if (offset == 0) newsDao.replaceAll(rows) else newsDao.append(rows)
+    }
 
-    suspend fun saveNewsItem(post: NewsItem) = newsDao.upsert(post.toNewsItemDbo(position = 0))
+    suspend fun newsPosition(id: String): Int? = newsDao.feedPosition(id)
+
+    suspend fun saveNewsItem(post: NewsItem, prepend: Boolean) =
+        newsDao.upsert(post.toNewsItemDbo(position = 0), prepend)
+
+    suspend fun deleteNewsItem(id: String) = newsDao.delete(id)
 
     fun getProfile(): Flow<UserProfile?> = profileDao.observeProfile().map { it?.toUserProfile() }
 

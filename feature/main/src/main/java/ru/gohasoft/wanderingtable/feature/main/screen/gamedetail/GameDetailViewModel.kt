@@ -11,11 +11,14 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.domain.firstSuccessOrErrorData
 import ru.gohasoft.wanderingtable.core.domain.firstSuccessOrErrorResult
@@ -64,6 +67,7 @@ internal class GameDetailViewModel @AssistedInject constructor(
     override val state: StateFlow<GameDetailState> = _state.asStateFlow()
 
     private var hasResumed = false
+    private var loadJob: Job? = null
 
     init {
         load()
@@ -101,11 +105,12 @@ internal class GameDetailViewModel @AssistedInject constructor(
     }
 
     private fun load(refreshing: Boolean = false) {
+        loadJob?.cancel()
         _state.update {
             if (refreshing) it.copy(isRefreshing = true)
             else GameDetailState()
         }
-        viewModelScope.launch {
+        loadJob = viewModelScope.launch {
             val user = authRepository.getSession().firstSuccessOrErrorData()?.user
             val result = gameEventRepository.getEvent(screen.eventId).firstSuccessOrErrorResult()
             val event = result?.data
@@ -124,7 +129,22 @@ internal class GameDetailViewModel @AssistedInject constructor(
             _state.update {
                 event.toDetailState(user?.id, user?.name, Role.CLUB_MANAGER in user?.roles.orEmpty(), game)
             }
+
+            // The roster is usable immediately. A refresh cancels downloads for the old roster.
+            val slots = Semaphore(4)
+            for (member in event.members.distinctBy { it.id }) {
+                if (!member.hasAvatar) continue
+                launch {
+                    slots.withPermit { loadAvatar(member.id) }
+                }
+            }
         }
+    }
+
+    private suspend fun loadAvatar(userId: String) {
+        val avatar = gameEventRepository.getMemberAvatar(screen.eventId, userId)
+            .firstSuccessOrErrorData() ?: return
+        _state.update { it.copy(avatars = it.avatars + (userId to avatar)) }
     }
 
     private fun GameEvent.toDetailState(
@@ -162,6 +182,7 @@ internal class GameDetailViewModel @AssistedInject constructor(
                 host != null -> StringResource(R.string.game_detail_host, listOf(host))
                 else -> StringResource(R.string.games_hosted_by_member)
             },
+            hostId = creatorId,
             hostInitials = host.orEmpty().toInitials(),
             skillLabel = if (isCompetition) null else StringResource(R.string.games_skill_any),
             dateTimeLabel = startsAt?.let { start ->

@@ -19,12 +19,20 @@ import androidx.compose.material3.TextButton
 import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventStatus
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImagePainter
+import coil3.compose.rememberAsyncImagePainter
+import coil3.request.ImageRequest
 import kotlinx.serialization.Serializable
 import ru.gohasoft.wanderingtable.core.presentation.navigation.screen.compose.ComposableScreen
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource
@@ -32,6 +40,7 @@ import ru.gohasoft.wanderingtable.core.presentation.utils.resource.getText
 import ru.gohasoft.wanderingtable.core.presentation.viewmodel.MviContent
 import ru.gohasoft.wanderingtable.core.uikit.components.appbar.BackTopBar
 import ru.gohasoft.wanderingtable.core.uikit.components.avatar.RoundedSquareAvatar
+import ru.gohasoft.wanderingtable.core.uikit.components.avatar.RoundedSquareAvatarSize
 import ru.gohasoft.wanderingtable.core.uikit.components.badge.TagBadge
 import ru.gohasoft.wanderingtable.core.uikit.components.badge.TagBadgeVariant
 import ru.gohasoft.wanderingtable.core.uikit.components.button.PrimaryButton
@@ -59,6 +68,21 @@ internal data class GameDetailScreen(val eventId: String) : ComposableScreen() {
             GameDetailContent(state, ::onEvent)
         }
     }
+}
+
+@Composable
+internal fun MemberAvatar(initials: String, jpeg: ByteArray?, modifier: Modifier = Modifier) {
+    val photo = if (jpeg == null) null else key(jpeg) {
+        val context = LocalContext.current
+        val size = with(LocalDensity.current) { RoundedSquareAvatarSize.roundToPx() }
+        val request = remember(context, size) {
+            ImageRequest.Builder(context).data(jpeg).size(size).build()
+        }
+        val painter = rememberAsyncImagePainter(request)
+        val state = painter.state.collectAsStateWithLifecycle().value
+        painter.takeIf { state is AsyncImagePainter.State.Success }
+    }
+    RoundedSquareAvatar(initials = initials, photo = photo, modifier = modifier)
 }
 
 @Composable
@@ -126,7 +150,7 @@ private fun GameDetailBody(
             horizontalArrangement = Arrangement.spacedBy(WanderingTableSpacing.s),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            RoundedSquareAvatar(initials = state.hostInitials)
+            MemberAvatar(state.hostInitials, state.avatars[state.hostId])
             Text(
                 text = state.hostLine?.getText().orEmpty(),
                 style = MaterialTheme.typography.titleMedium,
@@ -163,7 +187,7 @@ private fun GameDetailBody(
                 horizontalArrangement = Arrangement.spacedBy(WanderingTableSpacing.s),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                RoundedSquareAvatar(initials = player.initials)
+                MemberAvatar(player.initials, state.avatars[player.id])
                 Column(modifier = Modifier.weight(1f)) {
                     Text(player.name.getText(), style = MaterialTheme.typography.titleMedium)
                     player.level?.let {

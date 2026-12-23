@@ -90,8 +90,8 @@ internal fun GameEventDbo.toGameEventOrNull(): GameEvent? {
     )
 }
 
-internal fun List<NewsItem>.toNewsItemDbos(): List<NewsItemDbo> =
-    mapIndexed { index, item -> item.toNewsItemDbo(index) }
+internal fun List<NewsItem>.toNewsItemDbos(offset: Int = 0): List<NewsItemDbo> =
+    mapIndexed { index, item -> item.toNewsItemDbo(offset + index) }
 
 internal fun NewsItem.toNewsItemDbo(position: Int): NewsItemDbo = NewsItemDbo(
     id = id,

@@ -4,18 +4,23 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.domain.exception.NetworkException
+import ru.gohasoft.wanderingtable.core.domain.model.news.NewsFeed
 import ru.gohasoft.wanderingtable.core.domain.model.news.NewsItem
 import ru.gohasoft.wanderingtable.core.domain.repository.NewsRepository
 
 internal class FakeNewsRepository : NewsRepository {
 
     var news: List<NewsItem> = emptyList()
-    var getNewsResult: Result<List<NewsItem>>? = null
+    var getNewsResult: Result<NewsFeed>? = null
+    val requestedPages = mutableListOf<Int>()
+    val pages = mutableMapOf<Int, Flow<Result<NewsFeed>>>()
     var postNewsResult: Result<NewsItem> = Result.Success(null)
     val postedNews = mutableListOf<PostedNews>()
 
-    override fun getNews(): Flow<Result<List<NewsItem>>> =
-        flowOf(getNewsResult ?: Result.Success(news))
+    override fun getNews(page: Int): Flow<Result<NewsFeed>> {
+        requestedPages += page
+        return pages[page] ?: flowOf(getNewsResult ?: Result.Success(NewsFeed(news, nextPage = null)))
+    }
 
     override fun getNewsItem(newsId: String): Flow<Result<NewsItem>> {
         val item = news.firstOrNull { it.id == newsId }

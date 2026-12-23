@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -60,7 +62,7 @@ internal fun ProfileContent(
 }
 
 @Composable
-private fun ProfileScreenContent(
+internal fun ProfileScreenContent(
     state: ProfileState,
     onEvent: (ProfileEvent) -> Unit,
     contentPadding: PaddingValues,
@@ -74,11 +76,12 @@ private fun ProfileScreenContent(
             .background(MaterialTheme.colorScheme.background),
     ) {
         when {
-            state.isLoading -> LoadingState(modifier = Modifier.fillMaxSize())
+            state.isLoading -> LoadingState(modifier = Modifier.fillMaxSize().padding(contentPadding))
 
             profile == null -> {
                 Spacer(Modifier.weight(1f))
                 MessageState(
+                    modifier = Modifier.verticalScroll(rememberScrollState()).padding(contentPadding),
                     title = stringResource(R.string.profile_error_title),
                     subtitle = state.error?.getText(),
                     actionText = stringResource(R.string.main_action_retry),
@@ -112,7 +115,7 @@ private fun ProfileBody(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
+        contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(WanderingTableSpacing.s),
     ) {
         item(key = "header") {
@@ -141,8 +144,9 @@ private fun ProfileBody(
         item(key = "menu") {
             Column(
                 modifier = Modifier.padding(
-                    horizontal = WanderingTableSpacing.m,
-                    vertical = WanderingTableSpacing.s,
+                    start = WanderingTableSpacing.m,
+                    end = WanderingTableSpacing.m,
+                    top = WanderingTableSpacing.s,
                 ),
                 verticalArrangement = Arrangement.spacedBy(WanderingTableSpacing.s),
             ) {

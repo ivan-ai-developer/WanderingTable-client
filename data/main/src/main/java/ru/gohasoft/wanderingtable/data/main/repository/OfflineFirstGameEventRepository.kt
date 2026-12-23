@@ -46,6 +46,9 @@ internal class OfflineFirstGameEventRepository @Inject constructor(
     override fun getEvent(eventId: String): Flow<Result<GameEvent>> =
         ResultFlow.onlineOnly { remoteDataSource.getEvent(eventId).toGameEvent() }
 
+    override fun getMemberAvatar(eventId: String, userId: String): Flow<Result<ByteArray>> =
+        ResultFlow.onlineOnly { remoteDataSource.getMemberAvatar(eventId, userId) }
+
     override fun getUserGames(userId: String): Flow<Result<List<GameEvent>>> =
         observeSchedule(LocalDataSource.userScope(userId)) {
             remoteDataSource.getUserGames(userId).toGameEvents()

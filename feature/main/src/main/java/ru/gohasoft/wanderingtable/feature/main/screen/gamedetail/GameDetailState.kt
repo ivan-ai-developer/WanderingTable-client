@@ -1,5 +1,6 @@
 package ru.gohasoft.wanderingtable.feature.main.screen.gamedetail
 
+import androidx.compose.runtime.Stable
 import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventStatus
 import ru.gohasoft.wanderingtable.core.domain.model.event.PlayerOutcome
 import ru.gohasoft.wanderingtable.core.domain.model.event.PlayerResult
@@ -14,6 +15,7 @@ internal data class PlayerUi(
     val id: String,
 )
 
+@Stable
 internal data class GameDetailState(
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
@@ -21,7 +23,9 @@ internal data class GameDetailState(
     val eventTypeLabel: TextResource? = null,
     val isCompetition: Boolean = false,
     val hostLine: TextResource? = null,
+    val hostId: String = "",
     val hostInitials: String = "?",
+    val avatars: Map<String, ByteArray> = emptyMap(),
     val skillLabel: TextResource? = null,
     val dateTimeLabel: String? = null,
     val tableNames: List<String> = emptyList(),

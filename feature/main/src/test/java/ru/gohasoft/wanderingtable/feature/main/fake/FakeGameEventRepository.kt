@@ -23,6 +23,8 @@ internal class FakeGameEventRepository : GameEventRepository {
     }
     var getEventsResult: Result<List<GameEvent>>? = null
     var getEventResult: Result<GameEvent>? = null
+    val avatarRequests = mutableListOf<Pair<String, String>>()
+    val avatars = mutableMapOf<String, Flow<Result<ByteArray>>>()
     var getUserGamesResult: Result<List<GameEvent>>? = null
     var joinResult: Result<GameEvent> = Result.Success(null)
     var leaveResult: Result<Unit> = Result.Success(Unit)
@@ -39,6 +41,11 @@ internal class FakeGameEventRepository : GameEventRepository {
 
     override fun getEvent(eventId: String): Flow<Result<GameEvent>> =
         flowOf(getEventResult ?: Result.Success(events.firstOrNull { it.id == eventId }))
+
+    override fun getMemberAvatar(eventId: String, userId: String): Flow<Result<ByteArray>> {
+        avatarRequests += eventId to userId
+        return avatars.getValue(userId)
+    }
 
     override fun getUserGames(userId: String): Flow<Result<List<GameEvent>>> =
         flowOf(getUserGamesResult ?: Result.Success(userGames))

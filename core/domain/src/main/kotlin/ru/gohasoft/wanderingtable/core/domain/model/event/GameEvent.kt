@@ -42,4 +42,5 @@ data class EventMember(
     val wins: Int,
     val gameWins: Int,
     val gamePlays: Int,
+    val hasAvatar: Boolean = false,
 )

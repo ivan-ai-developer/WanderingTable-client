@@ -1,11 +1,13 @@
 package ru.gohasoft.wanderingtable.data.main.remote.api
 
+import okhttp3.ResponseBody
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
+import ru.gohasoft.wanderingtable.core.network.SkipBodyLogging
 import ru.gohasoft.wanderingtable.data.main.remote.dto.CreateRegularGameRequestDto
 import ru.gohasoft.wanderingtable.data.main.remote.dto.EventDto
 import ru.gohasoft.wanderingtable.data.main.remote.dto.FinishGameDto
@@ -28,6 +30,13 @@ internal interface EventsApi {
 
     @GET("events/{id}")
     suspend fun getEvent(@Path("id") id: String): EventDto
+
+    @GET("events/{id}/members/{userId}/avatar")
+    @SkipBodyLogging
+    suspend fun getMemberAvatar(
+        @Path("id") eventId: String,
+        @Path("userId") userId: String,
+    ): ResponseBody
 
     /** Plays the user took part in, both club and tournament ones, newest first. */
     @GET("users/{id}/games")

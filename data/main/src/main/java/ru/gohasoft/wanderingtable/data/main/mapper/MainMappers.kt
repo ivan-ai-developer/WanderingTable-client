@@ -86,7 +86,7 @@ internal fun EventDto.toGameEventOrNull(): GameEvent? {
         tables = tables.orEmpty().map { it.toClubTable() },
         tableNumber = tableNumber,
         members = members.orEmpty().map {
-            EventMember(it.id, it.name, it.wins, it.gameWins, it.gamePlays)
+            EventMember(it.id, it.name, it.wins, it.gameWins, it.gamePlays, it.hasAvatar)
         },
     )
 }

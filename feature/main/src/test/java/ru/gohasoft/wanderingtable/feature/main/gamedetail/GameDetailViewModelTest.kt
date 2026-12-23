@@ -6,6 +6,8 @@ import ru.gohasoft.wanderingtable.feature.main.R
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNotNull
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -200,6 +202,64 @@ class GameDetailViewModelTest {
             .isEqualTo(StringResource(R.string.game_detail_win_rate, listOf("67")))
         assertThat(state.players.last().winRateLabel).isEqualTo(StringResource(R.string.game_detail_no_plays))
         assertThat(state.players.last().initials).isEqualTo("S")
+    }
+
+    @Test
+    fun `photos arrive independently without blocking the roster or failing the screen`() = runTest {
+        val hostPhoto = MutableStateFlow<Result<ByteArray>>(Result.Loading())
+        val guestPhoto = byteArrayOf(1, 2, 3)
+        gameEventRepository.avatars["host"] = hostPhoto
+        gameEventRepository.avatars[ME] = flowOf(Result.Error(NetworkException.NoInternet()))
+        gameEventRepository.avatars["guest"] = flowOf(Result.Success(guestPhoto))
+        gameEventRepository.getEventResult = Result.Success(
+            TestGameEvents.event(creatorId = "host", participants = listOf("host", ME, "guest", "other")).copy(
+                members = listOf(
+                    EventMember("host", "Alex Lee", 0, 0, 0, hasAvatar = true),
+                    EventMember(ME, "Sam", 0, 0, 0, hasAvatar = true),
+                    EventMember("other", "Bob", 0, 0, 0),
+                    EventMember("guest", "Tina", 0, 0, 0, hasAvatar = true),
+                ),
+            )
+        )
+        val vm = createViewModel()
+        val waiting = vm.state.value
+        assertThat(waiting.isBusy).isEqualTo(false)
+        assertThat(waiting.hostInitials).isEqualTo("AL")
+        assertThat(waiting.players.map { it.initials }).isEqualTo(listOf("AL", "S", "T", "B"))
+        assertThat(waiting.avatars.keys).isEqualTo(setOf("guest"))
+        assertThat(waiting.avatars["guest"]).isEqualTo(guestPhoto)
+        assertThat(waiting.error).isNull()
+        assertThat(router.executedCommands.size).isEqualTo(0)
+        assertThat(gameEventRepository.avatarRequests)
+            .isEqualTo(listOf("e1" to "host", "e1" to ME, "e1" to "guest"))
+
+        val jpeg = byteArrayOf(4, 5)
+        hostPhoto.value = Result.Success(jpeg)
+        val loaded = vm.state.value
+        assertThat(loaded.avatars[loaded.hostId]).isEqualTo(jpeg)
+        assertThat(loaded.avatars[loaded.players.first().id]).isEqualTo(jpeg)
+        assertThat(loaded.avatars[ME]).isNull()
+    }
+
+    @Test
+    fun `refresh discards old photos and ignores a late download for a departed player`() = runTest {
+        val pending = MutableStateFlow<Result<ByteArray>>(Result.Loading())
+        val host = EventMember("host", "Host", 0, 0, 0, hasAvatar = true)
+        val event = TestGameEvents.event(creatorId = "host", participants = listOf(ME)).copy(
+            members = listOf(host, EventMember(ME, "Sam", 0, 0, 0, hasAvatar = true)),
+        )
+        gameEventRepository.getEventResult = Result.Success(event)
+        gameEventRepository.avatars["host"] = flowOf(Result.Success(byteArrayOf(1)))
+        gameEventRepository.avatars[ME] = pending
+        val vm = createViewModel()
+        assertThat(vm.state.value.avatars.keys).isEqualTo(setOf("host"))
+        gameEventRepository.getEventResult = Result.Success(
+            event.copy(participants = emptyList(), members = listOf(host.copy(hasAvatar = false))),
+        )
+        vm.onEvent(GameDetailEvent.OnRefresh)
+        pending.value = Result.Success(byteArrayOf(2))
+        assertThat(vm.state.value.avatars.isEmpty()).isEqualTo(true)
+        assertThat(vm.state.value.players.isEmpty()).isEqualTo(true)
     }
 
     @Test

@@ -7,12 +7,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -56,7 +60,7 @@ internal fun HomeContent(
 }
 
 @Composable
-private fun HomeScreenContent(
+internal fun HomeScreenContent(
     state: HomeState,
     onEvent: (HomeEvent) -> Unit,
     hasUnreadNotifications: Boolean,
@@ -83,9 +87,10 @@ private fun HomeScreenContent(
             modifier = Modifier.fillMaxSize(),
         ) {
             when {
-                state.isLoading -> LoadingState()
+                state.isLoading -> LoadingState(modifier = Modifier.padding(contentPadding))
 
                 state.error != null -> MessageState(
+                    modifier = Modifier.verticalScroll(rememberScrollState()).padding(contentPadding),
                     title = stringResource(R.string.home_error_title),
                     subtitle = state.error.getText(),
                     actionText = stringResource(R.string.main_action_retry),
@@ -140,7 +145,7 @@ private fun HomeFeed(
             )
         }
 
-        if (state.news.isEmpty()) {
+        if (state.news.isEmpty() && state.nextNewsPage == null) {
             item(key = "news_empty") {
                 MessageState(
                     title = stringResource(R.string.home_no_news_title),
@@ -157,6 +162,23 @@ private fun HomeFeed(
                     cover = { NewsImage(source = item.imageUrl, thumbnail = true) },
                     onClick = { onEvent(HomeEvent.OnNewsClick(item.id)) },
                 )
+            }
+        }
+
+        val nextPage = state.nextNewsPage
+        if (state.showAllNews && nextPage != null && !state.isRefreshing) {
+            item(key = "news_page_$nextPage") {
+                if (state.nextPageError != null) {
+                    MessageState(
+                        title = stringResource(R.string.home_news_more_error),
+                        subtitle = state.nextPageError.getText(),
+                        actionText = stringResource(R.string.main_action_retry),
+                        onActionClick = { onEvent(HomeEvent.OnLoadNewsPage(nextPage)) },
+                    )
+                } else {
+                    LaunchedEffect(nextPage) { onEvent(HomeEvent.OnLoadNewsPage(nextPage)) }
+                    LoadingState()
+                }
             }
         }
     }

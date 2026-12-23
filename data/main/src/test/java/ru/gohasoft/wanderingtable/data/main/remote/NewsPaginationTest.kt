@@ -3,6 +3,7 @@ package ru.gohasoft.wanderingtable.data.main.remote
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNull
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.encodeToJsonElement
@@ -30,7 +31,7 @@ class NewsPaginationTest {
             note("without"),
             note("blank").copy(imageUrl = " "),
         ))
-        val posts = source(FakeNotesApi(listOf(page))).getNews().toNewsItems()
+        val posts = source(FakeNotesApi(listOf(page))).getNews(0).toNewsItems()
         val cached = posts.toNewsItemDbos().toNewsItemsFromCache()
 
         assertThat(cached.map { it.imageUrl }).containsExactly(
@@ -60,7 +61,22 @@ class NewsPaginationTest {
     }
 
     @Test
-    fun `news beyond the first page is available for notification details`() = runTest {
+    fun `the feed requests just the selected page and keeps its metadata`() = runTest {
+        val api = FakeNotesApi(
+            listOf(
+                PageDto(content = listOf(note("newest")), totalPages = 4),
+                PageDto(content = listOf(note("older"), note("older")), page = 1, totalPages = 4),
+            ),
+        )
+        val page = source(api).getNews(1)
+        assertThat(page.toNewsItems().map { it.id }).containsExactly("older")
+        assertThat(page.totalPages).isEqualTo(4)
+        assertThat(api.requestedPages).containsExactly(1)
+        assertThat(api.requestedSizes).containsExactly(20)
+    }
+
+    @Test
+    fun `notification lookup stops as soon as the target is found`() = runTest {
         val api = FakeNotesApi(
             listOf(
                 PageDto(content = listOf(note("newest")), page = 0, totalPages = 3),
@@ -68,14 +84,29 @@ class NewsPaginationTest {
                 PageDto(content = listOf(note("old-target")), page = 2, totalPages = 3),
             ),
         )
-        assertThat(source(api).getNews().map { it.id }).containsExactly("newest", "middle", "old-target")
-        assertThat(api.requestedPages).containsExactly(0, 1, 2)
+        assertThat(source(api).findNewsItem("middle")?.id).isEqualTo("middle")
+        assertThat(api.requestedPages).containsExactly(0, 1)
     }
 
     @Test
-    fun `a single news page needs no extra requests`() = runTest {
+    fun `detail tries the cached page first and handles a shifted post`() = runTest {
+        val api = FakeNotesApi(
+            listOf(
+                PageDto(content = listOf(note("moved")), totalPages = 2),
+                PageDto(content = listOf(note("older")), page = 1, totalPages = 2),
+            ),
+        )
+        val remote = source(api)
+        assertThat(remote.findNewsItem("older", preferredPage = 1)?.id).isEqualTo("older")
+        assertThat(api.requestedPages).containsExactly(1)
+        assertThat(remote.findNewsItem("moved", preferredPage = 1)?.id).isEqualTo("moved")
+        assertThat(api.requestedPages).containsExactly(1, 1, 0)
+    }
+
+    @Test
+    fun `missing item lookup ends at the last page`() = runTest {
         val api = FakeNotesApi(listOf(PageDto(content = listOf(note("only")), totalPages = 1)))
-        assertThat(source(api).getNews().map { it.id }).containsExactly("only")
+        assertThat(source(api).findNewsItem("missing")).isNull()
         assertThat(api.requestedPages).containsExactly(0)
     }
 
@@ -96,9 +127,11 @@ class NewsPaginationTest {
 
     private class FakeNotesApi(private val pages: List<PageDto<NoteDto>>) : NotesApi {
         val requestedPages = mutableListOf<Int>()
+        val requestedSizes = mutableListOf<Int>()
         var submitted: UpsertNoteRequestDto? = null
         override suspend fun getNews(page: Int, size: Int): PageDto<NoteDto> {
             requestedPages += page
+            requestedSizes += size
             return pages[page]
         }
         override suspend fun upsertNews(body: UpsertNoteRequestDto): NoteDto {

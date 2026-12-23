@@ -10,17 +10,31 @@ import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import java.time.Instant
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Test
 import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventStatus
 import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventType
 import ru.gohasoft.wanderingtable.core.domain.model.game.GameResultType
 import ru.gohasoft.wanderingtable.data.main.remote.dto.EventDto
+import ru.gohasoft.wanderingtable.data.main.remote.dto.EventMemberDto
 import ru.gohasoft.wanderingtable.data.main.remote.dto.GameDto
 import ru.gohasoft.wanderingtable.data.main.remote.dto.PageDto
 import ru.gohasoft.wanderingtable.data.main.remote.dto.UserDto
 import ru.gohasoft.wanderingtable.data.main.remote.dto.UserProfileDto
 
 class MainMappersTest {
+
+    @Test
+    fun `only members advertising an avatar need an image request`() {
+        val members = Json.decodeFromString<List<EventMemberDto>>(
+            """[
+                {"id":"one","name":"Ann","wins":2,"gameWins":0,"gamePlays":1,"hasAvatar":true},
+                {"id":"two","name":"Ben","wins":0,"gameWins":0,"gamePlays":0}
+            ]"""
+        )
+        val event = eventDto().copy(members = members).toGameEvent()
+        assertThat(event.members.map { it.hasAvatar }).containsExactly(true, false)
+    }
 
     @Test
     fun `history keeps completed regular and tournament games and respects page boundaries`() {

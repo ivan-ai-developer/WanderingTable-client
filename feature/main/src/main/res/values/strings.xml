@@ -30,6 +30,7 @@
     <string name="home_hero_eyebrow">Your next game</string>
     <string name="home_news_title">Club News</string>
     <string name="home_news_see_all">See all</string>
+    <string name="home_news_more_error">Couldn’t load more news</string>
     <string name="home_error_title">Could not load the feed</string>
     <string name="home_no_upcoming_title">No games coming up</string>
     <string name="home_no_upcoming_subtitle">Join one from the Games tab, or post your own request.</string>

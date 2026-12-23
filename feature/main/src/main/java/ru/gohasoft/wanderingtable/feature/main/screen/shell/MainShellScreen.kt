@@ -1,24 +1,22 @@
 package ru.gohasoft.wanderingtable.feature.main.screen.shell
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import kotlinx.serialization.Serializable
 import ru.gohasoft.wanderingtable.core.presentation.navigation.screen.compose.ComposableScreen
@@ -47,9 +45,6 @@ internal data object MainShellScreen : ComposableScreen() {
     }
 }
 
-/** Room for the floating pill so the last list item is not hidden behind it. */
-private val BottomBarInset = 96.dp
-
 @Composable
 private fun MainShellContent(
     state: MainShellState,
@@ -59,13 +54,10 @@ private fun MainShellContent(
         onEvent(MainShellEvent.OnNavItemSelected(MainTab.HOME.navIndex))
     }
 
-    val contentPadding = PaddingValues(bottom = BottomBarInset)
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-    ) {
+    MainShellScaffold(
+        tab = state.tab,
+        onItemSelected = { index -> onEvent(MainShellEvent.OnNavItemSelected(index)) },
+    ) { contentPadding ->
         when (state.tab) {
             MainTab.HOME -> HomeContent(
                 hasUnreadNotifications = state.hasUnreadNotifications,
@@ -81,17 +73,6 @@ private fun MainShellContent(
                 contentPadding = contentPadding,
             )
         }
-
-        BottomNavBar(
-            modifier = Modifier
-                .fillMaxWidth()
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(horizontal = WanderingTableSpacing.s, vertical = WanderingTableSpacing.s),
-            items = mainNavItems(),
-            selectedIndex = state.tab.navIndex,
-            onItemSelected = { index -> onEvent(MainShellEvent.OnNavItemSelected(index)) },
-        )
     }
 
     if (state.isCreateSheetVisible) {
@@ -104,6 +85,33 @@ private fun MainShellContent(
             onDismiss = { onEvent(MainShellEvent.OnCreateSheetDismissed) },
         )
     }
+}
+
+@Composable
+internal fun MainShellScaffold(
+    tab: MainTab,
+    onItemSelected: (Int) -> Unit,
+    navigationBars: WindowInsets = WindowInsets.navigationBars,
+    content: @Composable (PaddingValues) -> Unit,
+) {
+    Scaffold(
+        // Tabs handle the status bar. Only the bottom bar consumes the navigation insets.
+        contentWindowInsets = WindowInsets(0),
+        bottomBar = {
+            BottomNavBar(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(navigationBars)
+                    // Scaffold includes this top 8 dp gap in the measured bottom padding.
+                    .padding(WanderingTableSpacing.s)
+                    .testTag("main_bottom_bar"),
+                items = mainNavItems(),
+                selectedIndex = tab.navIndex,
+                onItemSelected = onItemSelected,
+            )
+        },
+        content = content,
+    )
 }
 
 /**

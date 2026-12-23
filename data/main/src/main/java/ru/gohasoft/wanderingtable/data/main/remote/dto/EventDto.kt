@@ -34,4 +34,5 @@ internal data class EventMemberDto(
     val wins: Int,
     val gameWins: Int,
     val gamePlays: Int,
+    val hasAvatar: Boolean = false,
 )

@@ -67,6 +67,10 @@ internal class RemoteDataSource @Inject constructor(
 
     suspend fun getEvent(eventId: String): EventDto = withErrorHandling { eventsApi.getEvent(eventId) }
 
+    suspend fun getMemberAvatar(eventId: String, userId: String): ByteArray = withErrorHandling {
+        eventsApi.getMemberAvatar(eventId, userId).use { it.bytes() }
+    }
+
     suspend fun getUserGames(userId: String): PageDto<EventDto> =
         withErrorHandling { eventsApi.getUserGames(userId) }
 
@@ -93,14 +97,22 @@ internal class RemoteDataSource @Inject constructor(
 
     suspend fun cancelEvent(eventId: String): EventDto = withErrorHandling { eventsApi.cancel(eventId) }
 
-    suspend fun getNews(): List<NoteDto> = withErrorHandling {
-        val firstPage = notesApi.getNews()
-        buildList {
-            addAll(firstPage.content)
-            for (page in 1 until firstPage.totalPages) {
-                addAll(notesApi.getNews(page = page).content)
-            }
-        }.distinctBy(NoteDto::id).map { it.resolveImageUrl() }
+    suspend fun getNews(page: Int): PageDto<NoteDto> = withErrorHandling {
+        val response = notesApi.getNews(page = page)
+        response.copy(content = response.content.distinctBy(NoteDto::id).map { it.resolveImageUrl() })
+    }
+
+    /** A notification may reference a post outside the loaded feed. Its cached page is only a hint. */
+    suspend fun findNewsItem(id: String, preferredPage: Int = 0): NoteDto? {
+        val preferred = getNews(preferredPage)
+        preferred.content.firstOrNull { it.id == id }?.let { return it }
+        for (page in 0 until preferred.totalPages) {
+            if (page == preferredPage) continue
+            val response = getNews(page)
+            response.content.firstOrNull { it.id == id }?.let { return it }
+            if (response.content.isEmpty() || page + 1 >= response.totalPages) break
+        }
+        return null
     }
 
     suspend fun upsertNews(body: UpsertNoteRequestDto): NoteDto =

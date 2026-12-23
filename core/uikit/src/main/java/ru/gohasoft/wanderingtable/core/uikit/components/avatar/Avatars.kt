@@ -33,25 +33,39 @@ import ru.gohasoft.wanderingtable.core.uikit.theme.Purple800
 import ru.gohasoft.wanderingtable.core.uikit.theme.WanderingTableSpacing
 import ru.gohasoft.wanderingtable.core.uikit.theme.WanderingTableTheme
 
+val RoundedSquareAvatarSize = 42.dp
+
 @Composable
 fun RoundedSquareAvatar(
     initials: String,
     modifier: Modifier = Modifier,
+    photo: Painter? = null,
 ) {
+    val shape = RoundedCornerShape(12.dp)
     Box(
         modifier = modifier
-            .size(42.dp)
+            .size(RoundedSquareAvatarSize)
             .rotate(-4f)
-            .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp)),
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.primary),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = initials,
-            color = Color.White,
-            fontFamily = Manrope,
-            fontWeight = FontWeight.Bold,
-            fontSize = 14.sp,
-        )
+        if (photo == null) {
+            Text(
+                text = initials,
+                color = Color.White,
+                fontFamily = Manrope,
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp,
+            )
+        } else {
+            Image(
+                painter = photo,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize(),
+            )
+        }
     }
 }
 

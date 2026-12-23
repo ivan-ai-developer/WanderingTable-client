@@ -30,6 +30,7 @@
     <string name="home_hero_eyebrow">Ваша ближайшая партия</string>
     <string name="home_news_title">Новости клуба</string>
     <string name="home_news_see_all">Все новости</string>
+    <string name="home_news_more_error">Не удалось загрузить следующие новости</string>
     <string name="home_error_title">Не удалось загрузить ленту</string>
     <string name="home_no_upcoming_title">Ближайших партий нет</string>
     <string name="home_no_upcoming_subtitle">Присоединитесь к партии во вкладке «Игры» или создайте свою заявку.</string>
