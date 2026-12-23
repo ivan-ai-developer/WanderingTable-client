@@ -8,11 +8,13 @@ import ru.gohasoft.wanderingtable.core.domain.model.user.UserProfile
 
 interface UserRepository {
 
-    /** The signed-in account together with its statistics. */
-    fun getProfile(): Flow<Result<UserProfile>>
+    /** Observe the profile, optionally reusing an existing snapshot without another refresh. */
+    fun getProfile(refresh: Boolean = true): Flow<Result<UserProfile>>
 
-    /** The only mutable field on the account — email and avatar are not editable server-side. */
     fun updateName(name: String): Flow<Result<UserProfile>>
+
+    /** Uploads the selected photo and replaces the locally cached profile on success. */
+    fun updateAvatar(imageUri: String): Flow<Result<Unit>>
 
     /**
      * Finds a club member by email. Club-manager only; fails with

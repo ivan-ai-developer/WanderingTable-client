@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.domain.model.event.GameEvent
+import ru.gohasoft.wanderingtable.core.domain.model.event.GameHistoryPage
 import ru.gohasoft.wanderingtable.core.domain.model.event.PlayerResult
 import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventStatus
 import ru.gohasoft.wanderingtable.core.domain.repository.GameEventRepository
@@ -13,6 +14,13 @@ internal class FakeGameEventRepository : GameEventRepository {
 
     var events: List<GameEvent> = emptyList()
     var userGames: List<GameEvent> = emptyList()
+    val historyRequests = mutableListOf<Pair<String, Int>>()
+    val history = mutableMapOf<Int, Flow<Result<GameHistoryPage>>>()
+
+    override fun getGameHistory(userId: String, page: Int): Flow<Result<GameHistoryPage>> {
+        historyRequests += userId to page
+        return history.getValue(page)
+    }
     var getEventsResult: Result<List<GameEvent>>? = null
     var getEventResult: Result<GameEvent>? = null
     var getUserGamesResult: Result<List<GameEvent>>? = null

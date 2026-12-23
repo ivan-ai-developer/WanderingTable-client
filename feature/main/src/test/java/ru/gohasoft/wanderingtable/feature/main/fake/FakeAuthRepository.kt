@@ -12,6 +12,20 @@ internal class FakeAuthRepository : AuthRepository {
     var getSessionResult: Result<Session> = Result.Success(null)
     var logOutResult: Result<Unit> = Result.Success(Unit)
     var logOutCallCount = 0
+    val passwordChanges = mutableListOf<Pair<String, String>>()
+    var passwordResult: Result<Unit> = Result.Success(Unit)
+    var deleteCalls = 0
+    var deletion: Flow<Result<Unit>> = flowOf(Result.Success(Unit))
+
+    override fun changePassword(currentPassword: String, newPassword: String): Flow<Result<Unit>> {
+        passwordChanges += currentPassword to newPassword
+        return flowOf(passwordResult)
+    }
+
+    override fun deleteAccount(): Flow<Result<Unit>> {
+        deleteCalls++
+        return deletion
+    }
 
     override fun signUp(name: String, email: String, password: String): Flow<Result<User>> =
         flowOf(Result.Success(null))

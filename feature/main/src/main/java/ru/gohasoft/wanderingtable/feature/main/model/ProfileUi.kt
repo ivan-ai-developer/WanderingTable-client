@@ -10,6 +10,7 @@ import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource
  * derived from wins: the server only ranks players inside a league, not globally.
  */
 internal data class ProfileUi(
+    val userId: String,
     val initials: String,
     val name: String,
     val subtitle: TextResource,
@@ -19,4 +20,5 @@ internal data class ProfileUi(
     val canPostNews: Boolean,
     /** Gates the Club Administration row — the only entry point to role management. */
     val isClubManager: Boolean,
+    val avatarUrl: String? = null,
 )

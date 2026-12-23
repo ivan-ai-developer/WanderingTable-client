@@ -6,7 +6,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
 
 internal const val COMPILE_SDK = 37
-internal const val MIN_SDK = 28
+internal const val MIN_SDK = 29
 internal const val TARGET_SDK = 37
 
 internal fun Project.configureKotlinAndroid(

@@ -73,11 +73,25 @@ internal class TokenBackedAuthRepository @Inject constructor(
             localDataSource.getTokens()?.let { tokens ->
                 runCatching { remoteDataSource.logout(tokens.refreshToken) }
             }
-            localDataSource.clear()
-            // Also best effort, and after the session is gone: a store that fails to empty must
-            // not leave the user signed in, which is the state they asked to leave.
-            cacheCleaners.forEach { cleaner -> runCatching { cleaner.clear() } }
+            clearSession()
         }
+
+    override fun changePassword(currentPassword: String, newPassword: String): Flow<Result<Unit>> =
+        ResultFlow.onlineOnly {
+            remoteDataSource.changePassword(currentPassword, newPassword)
+            clearSession()
+        }
+
+    override fun deleteAccount(): Flow<Result<Unit>> = ResultFlow.onlineOnly {
+        remoteDataSource.deleteAccount()
+        clearSession()
+    }
+
+    private suspend fun clearSession() {
+        localDataSource.clear()
+        // A failing feature cache must not prevent the remaining stores from being cleared.
+        cacheCleaners.forEach { cleaner -> runCatching { cleaner.clear() } }
+    }
 
     override fun requestPasswordReset(email: String): Flow<Result<Unit>> =
         ResultFlow.onlineOnly { remoteDataSource.forgotPassword(email) }

@@ -286,4 +286,50 @@
     <string name="booking_start">Start</string>
     <string name="booking_until">End</string>
     <string name="booking_indefinite">No end date</string>
+
+    <string name="account_settings_title">Account settings</string>
+    <string name="account_avatar_add">Add photo</string>
+    <string name="account_avatar_change">Change photo</string>
+    <string name="account_avatar_updated">Profile photo updated.</string>
+    <string name="account_avatar_error">Couldn’t upload this photo. Try a different one.</string>
+    <string name="account_password_heading">Change password</string>
+    <string name="account_password_current">Current password</string>
+    <string name="account_password_new">New password</string>
+    <string name="account_password_confirm">Confirm new password</string>
+    <string name="account_password_rules">Use at least 8 characters, including uppercase and lowercase Latin letters and a number.</string>
+    <string name="account_password_sign_in">Sign in again after changing your password.</string>
+    <string name="account_password_submit">Change password</string>
+    <string name="account_password_required">Enter your current password.</string>
+    <string name="account_password_wrong">Incorrect current password.</string>
+    <string name="account_password_same">Choose a password different from your current one.</string>
+    <string name="account_password_too_long">This password is too long. Use up to 72 bytes.</string>
+    <string name="account_password_mismatch">Passwords don’t match.</string>
+    <string name="account_password_updated">Password changed. Sign in with your new password.</string>
+    <string name="account_delete">Delete account</string>
+    <string name="account_delete_title">Delete your account?</string>
+    <string name="account_delete_message">Your profile and photo will be permanently deleted. Your open game requests will be cancelled and your seats in upcoming games released. Club news and past game results will remain.</string>
+    <string name="account_delete_confirm">Delete</string>
+    <string name="account_delete_manager">Before deleting your account, appoint another club manager in Club Administration.</string>
+    <string name="account_deleted">Account deleted.</string>
+
+    <string name="game_history_title">Game history</string>
+    <string name="game_history_empty">No completed games yet</string>
+    <string name="game_history_empty_hint">Your regular and tournament games will appear here once they finish.</string>
+    <string name="game_history_error">Couldn’t load game history</string>
+    <string name="game_history_more_error">Couldn’t load more games</string>
+    <string name="game_history_meta">%1$s · %2$s</string>
+    <plurals name="game_history_players">
+        <item quantity="one">%1$d player</item>
+        <item quantity="other">%1$d players</item>
+    </plurals>
+
+    <string name="support_title">Help and support</string>
+    <string name="support_load_error">Couldn’t load help and support</string>
+    <string name="support_invalid_document">This version of the app can’t display the support page.</string>
+    <string name="support_no_dialer">Couldn’t open the phone app. You can reach the club at %1$s.</string>
+
+    <string name="about_app_title">About the app</string>
+    <string name="about_app_icon">Wandering Table app icon</string>
+    <string name="about_app_version">Version %1$s</string>
+    <string name="about_app_description">Wandering Table brings board game club members together. Find opponents, host a game and catch up on club news.</string>
 </resources>

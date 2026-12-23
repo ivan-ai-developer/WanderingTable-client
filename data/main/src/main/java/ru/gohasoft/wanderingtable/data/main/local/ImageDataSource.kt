@@ -18,16 +18,22 @@ import ru.gohasoft.wanderingtable.core.domain.exception.AppException
 import ru.gohasoft.wanderingtable.core.domain.exception.LocalException
 import ru.gohasoft.wanderingtable.core.domain.exception.NetworkException
 
-internal class NewsImageDataSource @Inject constructor(
+internal class ImageDataSource @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
-    suspend fun encode(imageUri: String): String = withContext(Dispatchers.IO) {
+    suspend fun encodeNewsImage(imageUri: String): String =
+        encode(imageUri, maxEdge = 1600, maxBytes = 2 * 1024 * 1024)
+
+    suspend fun encodeAvatar(imageUri: String): String =
+        encode(imageUri, maxEdge = 512, maxBytes = 256 * 1024)
+
+    private suspend fun encode(imageUri: String, maxEdge: Int, maxBytes: Int) = withContext(Dispatchers.IO) {
         try {
             val uri = Uri.parse(imageUri)
             if (uri.scheme != ContentResolver.SCHEME_CONTENT) throw LocalException.NotFound()
-            val bitmap = decode(uri)
+            val bitmap = decode(uri, maxEdge)
             try {
-                bitmap.encodeJpeg()
+                bitmap.encodeJpeg(maxBytes)
             } finally {
                 bitmap.recycle()
             }
@@ -38,19 +44,19 @@ internal class NewsImageDataSource @Inject constructor(
         } catch (_: FileNotFoundException) {
             throw LocalException.NotFound()
         } catch (_: Exception) {
-            throw LocalException.Unknown("Failed to prepare the news image")
+            throw LocalException.Unknown("Failed to prepare the selected image")
         }
     }
 
     // ImageDecoder applies EXIF orientation and downsamples before allocating the output bitmap.
-    private fun decode(uri: Uri): Bitmap {
+    private fun decode(uri: Uri, maxEdge: Int): Bitmap {
         val source = ImageDecoder.createSource(context.contentResolver, uri)
         return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             val size = info.size
             val longest = maxOf(size.width, size.height)
-            if (longest > MAX_EDGE) {
-                val scale = MAX_EDGE.toDouble() / longest
+            if (longest > maxEdge) {
+                val scale = maxEdge.toDouble() / longest
                 decoder.setTargetSize(
                     (size.width * scale).roundToInt().coerceAtLeast(1),
                     (size.height * scale).roundToInt().coerceAtLeast(1),
@@ -59,20 +65,15 @@ internal class NewsImageDataSource @Inject constructor(
         }
     }
 
-    private fun Bitmap.encodeJpeg(): String {
+    private fun Bitmap.encodeJpeg(maxBytes: Int): String {
         val output = ByteArrayOutputStream()
         for (quality in 85 downTo 55 step 15) {
             output.reset()
             if (!compress(Bitmap.CompressFormat.JPEG, quality, output)) {
                 throw LocalException.Unknown("JPEG compression failed")
             }
-            if (output.size() <= MAX_BYTES) return Base64.getEncoder().encodeToString(output.toByteArray())
+            if (output.size() <= maxBytes) return Base64.getEncoder().encodeToString(output.toByteArray())
         }
         throw NetworkException.PayloadTooLarge()
-    }
-
-    private companion object {
-        const val MAX_EDGE = 1600
-        const val MAX_BYTES = 2 * 1024 * 1024
     }
 }

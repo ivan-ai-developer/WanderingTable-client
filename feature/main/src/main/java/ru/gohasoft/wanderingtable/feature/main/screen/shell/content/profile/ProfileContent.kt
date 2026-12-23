@@ -23,6 +23,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.dropUnlessResumed
+import coil3.compose.rememberAsyncImagePainter
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.getText
 import ru.gohasoft.wanderingtable.core.presentation.utils.ui.InverseStatusBarElementsColor
@@ -116,6 +118,7 @@ private fun ProfileBody(
         item(key = "header") {
             ProfileGradientHeader(
                 initials = profile.initials,
+                photo = profile.avatarUrl?.let { rememberAsyncImagePainter(it) },
                 name = profile.name,
                 subtitle = profile.subtitle.getText(),
                 stats = listOf(
@@ -145,6 +148,16 @@ private fun ProfileBody(
             ) {
                 MenuRow(
                     modifier = Modifier.fillMaxWidth(),
+                    title = stringResource(R.string.game_history_title),
+                    onClick = dropUnlessResumed { onEvent(ProfileEvent.OnGameHistoryClick) },
+                )
+                MenuRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    title = stringResource(R.string.account_settings_title),
+                    onClick = dropUnlessResumed { onEvent(ProfileEvent.OnAccountSettingsClick) },
+                )
+                MenuRow(
+                    modifier = Modifier.fillMaxWidth(),
                     title = stringResource(R.string.profile_menu_notification_settings),
                     onClick = { onEvent(ProfileEvent.OnNotificationSettingsClick) },
                 )
@@ -157,6 +170,16 @@ private fun ProfileBody(
                         onClick = { onEvent(ProfileEvent.OnClubAdminClick) },
                     )
                 }
+                MenuRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    title = stringResource(R.string.support_title),
+                    onClick = dropUnlessResumed { onEvent(ProfileEvent.OnSupportClick) },
+                )
+                MenuRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    title = stringResource(R.string.about_app_title),
+                    onClick = dropUnlessResumed { onEvent(ProfileEvent.OnAboutAppClick) },
+                )
                 MenuRow(
                     modifier = Modifier.fillMaxWidth(),
                     title = stringResource(R.string.profile_menu_log_out),
@@ -180,6 +203,7 @@ private fun ProfileScreenContentPreview() {
             state = ProfileState(
                 isLoading = false,
                 profile = ProfileUi(
+                    userId = "alex",
                     initials = "AN",
                     name = "Alex Novak",
                     subtitle = TextResource.DynamicString("5 favourite games"),

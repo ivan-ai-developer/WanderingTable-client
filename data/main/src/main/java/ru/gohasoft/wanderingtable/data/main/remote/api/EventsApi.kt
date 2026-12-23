@@ -35,6 +35,7 @@ internal interface EventsApi {
         @Path("id") userId: String,
         @Query("page") page: Int = 0,
         @Query("size") size: Int = DEFAULT_PAGE_SIZE,
+        @Query("status") status: String? = null,
     ): PageDto<EventDto>
 
     @POST("events/regular-games")

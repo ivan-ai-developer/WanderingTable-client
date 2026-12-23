@@ -10,6 +10,7 @@ import ru.gohasoft.wanderingtable.core.domain.model.event.EventMember
 import ru.gohasoft.wanderingtable.core.domain.model.event.GameEvent
 import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventStatus
 import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventType
+import ru.gohasoft.wanderingtable.core.domain.model.event.GameHistoryPage
 import ru.gohasoft.wanderingtable.core.domain.model.game.Game
 import ru.gohasoft.wanderingtable.core.domain.model.game.GameResultType
 import ru.gohasoft.wanderingtable.core.domain.model.news.NewsItem
@@ -51,6 +52,15 @@ internal fun GameDto.toGameOrNull(): Game? {
 
 internal fun PageDto<EventDto>.toGameEvents(): List<GameEvent> =
     content.mapNotNull(EventDto::toGameEventOrNull)
+
+internal fun PageDto<EventDto>.toGameHistoryPage() = GameHistoryPage(
+    games = toGameEvents().filter { event ->
+        event.status == GameEventStatus.FINISHED &&
+            (event.type == GameEventType.REGULAR_GAME || event.type == GameEventType.TOURNAMENT_GAME)
+    },
+    // Unknown rows can be dropped by the mapper, so use the server's page count.
+    nextPage = (page + 1).takeIf { it < totalPages },
+)
 
 internal fun EventDto.toGameEvent(): GameEvent = toGameEventOrNull() ?: unmappable("event", id)
 
@@ -111,7 +121,9 @@ internal fun ClubTableDto.toClubTable() = ClubTable(
 )
 
 internal fun UserProfileDto.toUserProfile(): UserProfile = UserProfile(
-    user = user.toUser(),
+    user = user.toUser().copy(
+        avatarUrl = avatarBase64?.takeIf { it.isNotBlank() }?.let { "data:image/jpeg;base64,$it" },
+    ),
     stats = stats?.toUserStats(user.id) ?: emptyStats(user.id),
 )
 

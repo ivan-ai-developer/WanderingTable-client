@@ -3,18 +3,26 @@ package ru.gohasoft.wanderingtable.data.main.repository
 import java.time.Instant
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import ru.gohasoft.wanderingtable.core.data.repository.ResultFlow
 import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.domain.model.event.GameEvent
+import ru.gohasoft.wanderingtable.core.domain.model.event.GameHistoryPage
 import ru.gohasoft.wanderingtable.core.domain.model.event.PlayerResult
 import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventStatus
 import ru.gohasoft.wanderingtable.core.domain.repository.GameEventRepository
 import ru.gohasoft.wanderingtable.data.main.local.LocalDataSource
 import ru.gohasoft.wanderingtable.data.main.mapper.toGameEvent
 import ru.gohasoft.wanderingtable.data.main.mapper.toGameEvents
+import ru.gohasoft.wanderingtable.data.main.mapper.toGameHistoryPage
 import ru.gohasoft.wanderingtable.data.main.remote.RemoteDataSource
 import ru.gohasoft.wanderingtable.data.main.remote.dto.CreateRegularGameRequestDto
+import ru.gohasoft.wanderingtable.data.main.remote.dto.EventDto
 import ru.gohasoft.wanderingtable.data.main.remote.dto.FinishGameDto
+import ru.gohasoft.wanderingtable.data.main.remote.dto.PageDto
 import ru.gohasoft.wanderingtable.data.main.remote.dto.toDto
 
 /**
@@ -42,6 +50,22 @@ internal class OfflineFirstGameEventRepository @Inject constructor(
         observeSchedule(LocalDataSource.userScope(userId)) {
             remoteDataSource.getUserGames(userId).toGameEvents()
         }
+
+    override fun getGameHistory(userId: String, page: Int): Flow<Result<GameHistoryPage>> {
+        // Keep the page boundary and its rows together, separate from the active schedule.
+        val scope = "history:$userId:$page"
+        return ResultFlow.offlineFirst(
+            query = {
+                localDataSource.observeSchedule(scope).distinctUntilChanged().map { payload ->
+                    payload?.let { Json.decodeFromString<PageDto<EventDto>>(it).toGameHistoryPage() }
+                }
+            },
+            fetch = { remoteDataSource.getGameHistory(userId, page) },
+            saveFetchResult = { fetched, _ ->
+                localDataSource.saveSchedule(scope, Json.encodeToString(fetched))
+            },
+        )
+    }
 
     private fun observeSchedule(
         scope: String,

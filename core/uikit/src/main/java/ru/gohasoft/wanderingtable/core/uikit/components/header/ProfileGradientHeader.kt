@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -44,6 +45,7 @@ fun ProfileGradientHeader(
     subtitle: String,
     stats: List<ProfileStat>,
     modifier: Modifier = Modifier,
+    photo: Painter? = null,
 ) {
     val statusBarHeightDp =
         WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -60,7 +62,7 @@ fun ProfileGradientHeader(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(WanderingTableSpacing.s),
     ) {
-        LargeProfileAvatar(initials = initials)
+        LargeProfileAvatar(initials = initials, photo = photo)
         Text(
             text = name,
             color = Color.White,

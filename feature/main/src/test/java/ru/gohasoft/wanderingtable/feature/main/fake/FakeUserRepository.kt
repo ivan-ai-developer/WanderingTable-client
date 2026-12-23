@@ -12,6 +12,13 @@ import ru.gohasoft.wanderingtable.core.domain.repository.UserRepository
 internal class FakeUserRepository : UserRepository {
 
     var profile: UserProfile? = profile()
+    var avatarResult: Result<Unit> = Result.Success(Unit)
+    val avatarUploads = mutableListOf<String>()
+
+    override fun updateAvatar(imageUri: String): Flow<Result<Unit>> {
+        avatarUploads += imageUri
+        return flowOf(avatarResult)
+    }
     var getProfileResult: Result<UserProfile>? = null
     var findByEmailResult: Result<User>? = null
     var updateRolesResult: Result<User>? = null
@@ -21,7 +28,7 @@ internal class FakeUserRepository : UserRepository {
     var profileRequests = 0
         private set
 
-    override fun getProfile(): Flow<Result<UserProfile>> {
+    override fun getProfile(refresh: Boolean): Flow<Result<UserProfile>> {
         profileRequests++
         return profileFlow ?: flowOf(getProfileResult ?: Result.Success(profile))
     }

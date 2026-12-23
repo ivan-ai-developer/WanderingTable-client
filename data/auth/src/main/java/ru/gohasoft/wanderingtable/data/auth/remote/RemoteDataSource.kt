@@ -5,6 +5,7 @@ import ru.gohasoft.wanderingtable.core.data.datasource.withErrorHandling
 import ru.gohasoft.wanderingtable.data.auth.remote.api.AuthApi
 import ru.gohasoft.wanderingtable.data.auth.remote.api.SessionApi
 import ru.gohasoft.wanderingtable.data.auth.remote.dto.AuthTokensResponseDto
+import ru.gohasoft.wanderingtable.data.auth.remote.dto.ChangePasswordRequestDto
 import ru.gohasoft.wanderingtable.data.auth.remote.dto.ForgotPasswordRequestDto
 import ru.gohasoft.wanderingtable.data.auth.remote.dto.LoginRequestDto
 import ru.gohasoft.wanderingtable.data.auth.remote.dto.RefreshTokenRequestDto
@@ -40,4 +41,10 @@ internal class RemoteDataSource @Inject constructor(
         withErrorHandling { authApi.resetPassword(ResetPasswordRequestDto(resetToken, newPassword)) }
 
     suspend fun getUser(): UserDto = withErrorHandling { sessionApi.me().user }
+
+    suspend fun changePassword(currentPassword: String, newPassword: String) = withErrorHandling {
+        sessionApi.changePassword(ChangePasswordRequestDto(currentPassword, newPassword))
+    }
+
+    suspend fun deleteAccount() = withErrorHandling { sessionApi.deleteAccount() }
 }

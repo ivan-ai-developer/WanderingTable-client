@@ -13,6 +13,11 @@ interface AuthRepository {
 
     fun logOut(): Flow<Result<Unit>>
 
+    /** Both operations clear this session and its caches only after server confirmation. */
+    fun changePassword(currentPassword: String, newPassword: String): Flow<Result<Unit>>
+
+    fun deleteAccount(): Flow<Result<Unit>>
+
     /**
      * Asks the server to email a six-digit reset code. Succeeds for an unregistered address too —
      * the server answers 204 either way so the response can't be used to probe who has an account.

@@ -89,7 +89,9 @@ private fun NotificationType.toInitials(): String = when (this) {
 }
 
 internal fun UserProfile.toProfileUi(): ProfileUi = ProfileUi(
+    userId = user.id,
     initials = user.name.toInitials(),
+    avatarUrl = user.avatarUrl,
     name = user.name,
     subtitle = StringResource(
         R.string.profile_favourite_games,
@@ -113,7 +115,7 @@ internal fun winsToLevelLabel(wins: Int): TextResource = when {
     else -> StringResource(R.string.profile_level_newcomer)
 }
 
-/** Avatars are initials-only in this design; two letters at most, from the first two words. */
+/** Fallback for missing photos: at most two letters, from the first two words. */
 internal fun String.toInitials(): String = trim()
     .split(" ")
     .filter(String::isNotEmpty)

@@ -55,6 +55,38 @@ class ProfileViewModelTest {
     }
 
     @Test
+    fun `profile shows the saved photo and opens account settings`() = runTest {
+        val profile = FakeUserRepository.profile()
+        userRepository.profile = profile.copy(user = profile.user.copy(avatarUrl = "photo"))
+        val vm = createViewModel()
+        assertThat(vm.state.value.profile?.avatarUrl).isEqualTo("photo")
+        vm.onEvent(ProfileEvent.OnAccountSettingsClick)
+        assertThat(router.executedCommands.single()).isInstanceOf(Forward::class)
+    }
+
+    @Test
+    fun `game history is available to an ordinary player`() = runTest {
+        val vm = createViewModel()
+        assertThat(vm.state.value.profile?.userId).isEqualTo("me")
+        vm.onEvent(ProfileEvent.OnGameHistoryClick)
+        assertThat(router.executedCommands.single()).isInstanceOf(Forward::class)
+    }
+
+    @Test
+    fun `support is available to a regular club member`() = runTest {
+        val vm = createViewModel()
+        vm.onEvent(ProfileEvent.OnSupportClick)
+        assertThat(router.executedCommands.single()).isInstanceOf(Forward::class)
+    }
+
+    @Test
+    fun `about the app opens for a regular club member`() = runTest {
+        val vm = createViewModel()
+        vm.onEvent(ProfileEvent.OnAboutAppClick)
+        assertThat(router.executedCommands.single()).isInstanceOf(Forward::class)
+    }
+
+    @Test
     fun `the profile loads into the header`() = runTest {
         val viewModel = createViewModel()
 

@@ -20,6 +20,7 @@ import ru.gohasoft.wanderingtable.data.main.remote.api.ClubTablesApi
 import ru.gohasoft.wanderingtable.data.main.remote.api.EventsApi
 import ru.gohasoft.wanderingtable.data.main.remote.api.GamesApi
 import ru.gohasoft.wanderingtable.data.main.remote.api.NotesApi
+import ru.gohasoft.wanderingtable.data.main.remote.api.SupportApi
 import ru.gohasoft.wanderingtable.data.main.remote.api.UsersApi
 
 @Module
@@ -45,6 +46,11 @@ internal object MainStorageModule {
     @Singleton
     fun provideNotesApi(@AuthenticatedClient retrofit: Retrofit): NotesApi =
         retrofit.create(NotesApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideSupportApi(@AuthenticatedClient retrofit: Retrofit): SupportApi =
+        retrofit.create(SupportApi::class.java)
 
     @Provides
     @Singleton

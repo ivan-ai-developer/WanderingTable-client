@@ -9,6 +9,11 @@ import ru.gohasoft.wanderingtable.core.domain.repository.AuthRepository
 
 internal class FakeAuthRepository : AuthRepository {
 
+    override fun changePassword(currentPassword: String, newPassword: String): Flow<Result<Unit>> =
+        error("Unexpected password change")
+
+    override fun deleteAccount(): Flow<Result<Unit>> = error("Unexpected account deletion")
+
     var logInResult: Result<Session> =
         Result.Success(Session(User(id = "1", name = "", email = "test@example.com")))
     var signUpResult: Result<User> =

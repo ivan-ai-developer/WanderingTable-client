@@ -286,4 +286,52 @@
     <string name="booking_start">Начало</string>
     <string name="booking_until">Окончание</string>
     <string name="booking_indefinite">Без даты окончания</string>
+
+    <string name="account_settings_title">Настройки аккаунта</string>
+    <string name="account_avatar_add">Добавить фото</string>
+    <string name="account_avatar_change">Сменить фото</string>
+    <string name="account_avatar_updated">Фото профиля обновлено.</string>
+    <string name="account_avatar_error">Не удалось загрузить фото. Выберите другое изображение.</string>
+    <string name="account_password_heading">Смена пароля</string>
+    <string name="account_password_current">Текущий пароль</string>
+    <string name="account_password_new">Новый пароль</string>
+    <string name="account_password_confirm">Повторите новый пароль</string>
+    <string name="account_password_rules">Минимум 8 символов, включая заглавную и строчную латинские буквы и цифру.</string>
+    <string name="account_password_sign_in">После смены пароля нужно будет войти снова.</string>
+    <string name="account_password_submit">Сменить пароль</string>
+    <string name="account_password_required">Введите текущий пароль.</string>
+    <string name="account_password_wrong">Неверный текущий пароль.</string>
+    <string name="account_password_same">Новый пароль должен отличаться от текущего.</string>
+    <string name="account_password_too_long">Пароль слишком длинный. Допустимо до 72 байт.</string>
+    <string name="account_password_mismatch">Пароли не совпадают.</string>
+    <string name="account_password_updated">Пароль изменён. Войдите с новым паролем.</string>
+    <string name="account_delete">Удалить аккаунт</string>
+    <string name="account_delete_title">Удалить аккаунт?</string>
+    <string name="account_delete_message">Профиль и фото будут удалены без возможности восстановления. Ваши открытые заявки отменятся, а места в предстоящих партиях освободятся. Новости клуба и результаты сыгранных партий сохранятся.</string>
+    <string name="account_delete_confirm">Удалить</string>
+    <string name="account_delete_manager">Сначала назначьте другого заведующего в разделе «Администрирование клуба».</string>
+    <string name="account_deleted">Аккаунт удалён.</string>
+
+    <string name="game_history_title">История игр</string>
+    <string name="game_history_empty">Завершённых партий пока нет</string>
+    <string name="game_history_empty_hint">Здесь появятся ваши обычные и турнирные партии, когда они завершатся.</string>
+    <string name="game_history_error">Не удалось загрузить историю игр</string>
+    <string name="game_history_more_error">Не удалось загрузить следующие партии</string>
+    <string name="game_history_meta">%1$s · %2$s</string>
+    <plurals name="game_history_players">
+        <item quantity="one">%1$d игрок</item>
+        <item quantity="few">%1$d игрока</item>
+        <item quantity="many">%1$d игроков</item>
+        <item quantity="other">%1$d игрока</item>
+    </plurals>
+
+    <string name="support_title">Помощь и поддержка</string>
+    <string name="support_load_error">Не удалось загрузить раздел поддержки</string>
+    <string name="support_invalid_document">Эта версия приложения не может отобразить страницу поддержки.</string>
+    <string name="support_no_dialer">Не удалось открыть приложение для звонков. Номер клуба — %1$s</string>
+
+    <string name="about_app_title">О приложении</string>
+    <string name="about_app_icon">Иконка приложения «Кочующий стол»</string>
+    <string name="about_app_version">версия %1$s</string>
+    <string name="about_app_description">«Кочующий стол» — приложение для участников клуба настольных игр. Находите соперников, организуйте партии и следите за новостями клуба.</string>
 </resources>

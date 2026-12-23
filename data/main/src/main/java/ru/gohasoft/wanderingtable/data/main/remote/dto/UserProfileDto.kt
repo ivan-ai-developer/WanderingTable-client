@@ -10,4 +10,5 @@ import kotlinx.serialization.Serializable
 internal data class UserProfileDto(
     val user: UserDto,
     val stats: UserStatsDto? = null,
+    val avatarBase64: String? = null,
 )

@@ -26,6 +26,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -43,6 +45,7 @@ fun LabeledTextField(
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     keyboardType: KeyboardType = KeyboardType.Text,
+    enabled: Boolean = true,
 ) {
     val extended = MaterialTheme.extendedColors
     val focusRequester = remember { FocusRequester() }
@@ -67,6 +70,7 @@ fun LabeledTextField(
                 // Before the horizontal padding, so the whole pill — padding
                 // included — focuses the field on tap.
                 .clickable(
+                    enabled = enabled,
                     interactionSource = interactionSource,
                     indication = null,
                 ) { focusRequester.requestFocus() }
@@ -80,6 +84,7 @@ fun LabeledTextField(
                     .fillMaxWidth()
                     .focusRequester(focusRequester),
                 value = value,
+                enabled = enabled,
                 onValueChange = onValueChange,
                 textStyle = TextStyle(
                     color = MaterialTheme.colorScheme.onBackground,
@@ -88,6 +93,11 @@ fun LabeledTextField(
                     fontSize = 15.sp,
                 ),
                 singleLine = true,
+                visualTransformation = if (keyboardType == KeyboardType.Password) {
+                    PasswordVisualTransformation()
+                } else {
+                    VisualTransformation.None
+                },
                 keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
             )
         }

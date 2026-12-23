@@ -23,6 +23,33 @@ import ru.gohasoft.wanderingtable.data.main.remote.dto.UserProfileDto
 class MainMappersTest {
 
     @Test
+    fun `history keeps completed regular and tournament games and respects page boundaries`() {
+        val rows = listOf(
+            eventDto("club").copy(status = "FINISHED"),
+            eventDto("round", type = "TOURNAMENT_GAME").copy(status = "FINISHED"),
+            eventDto("league", type = "LEAGUE").copy(status = "FINISHED"),
+            eventDto("unknown", type = "OTHER").copy(status = "FINISHED"),
+            eventDto("planned"),
+            eventDto("active").copy(status = "IN_PROGRESS"),
+            eventDto("cancelled").copy(status = "CANCELLED"),
+        )
+        val page = PageDto(content = rows, page = 1, totalPages = 3)
+        assertThat(page.toGameHistoryPage().games.map { it.id }).containsExactly("club", "round")
+        assertThat(page.toGameHistoryPage().nextPage).isEqualTo(2)
+        assertThat(page.copy(page = 2).toGameHistoryPage().nextPage).isNull()
+        assertThat(page.copy(content = emptyList()).toGameHistoryPage().nextPage).isEqualTo(2)
+    }
+
+    @Test
+    fun `the optional private avatar survives a cache round trip`() {
+        val dto = UserProfileDto(UserDto("one", "Alice", "a@example.com"))
+        assertThat(dto.toUserProfile().user.avatarUrl).isNull()
+        val profile = dto.copy(avatarBase64 = "/9j/2Q==").toUserProfile()
+        val cached = profile.toCachedProfileDbo().toUserProfile()
+        assertThat(cached.user.avatarUrl).isEqualTo("data:image/jpeg;base64,/9j/2Q==")
+    }
+
+    @Test
     fun `a page maps its content through`() {
         val page = PageDto(content = listOf(gameDto(), gameDto(id = "g2")), totalElements = 2)
 

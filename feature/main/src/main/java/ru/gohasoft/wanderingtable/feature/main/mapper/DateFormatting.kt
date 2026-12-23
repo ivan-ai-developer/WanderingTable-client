@@ -5,6 +5,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
@@ -24,6 +25,10 @@ private const val TIME_PATTERN = "HH:mm"
 private const val DATE_TIME_PATTERN = "EEE, MMM d · $TIME_PATTERN"
 private const val SHORT_DATE_PATTERN = "MMM d"
 private const val LONG_DATE_PATTERN = "MMMM d, yyyy"
+
+/** History can span several years. Use the local date order and time convention. */
+internal fun Instant.toHistoryLabel(zone: ZoneId = ZoneId.systemDefault()): String =
+    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).format(atZone(zone))
 
 /**
  * Formatters are per-locale rather than per-process: the device language can change while the app

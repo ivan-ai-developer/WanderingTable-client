@@ -85,6 +85,45 @@ class TokenBackedAuthRepositoryTest {
     }
 
     @Test
+    fun `password change only clears session and caches after server acceptance`() = runTest {
+        val tokens = TokenPair("access-1", "refresh-1")
+        localDataSource.saveTokens(tokens)
+        localDataSource.saveUser(cachedUser())
+        sessionApi.accountError = NetworkException.Forbidden()
+        val failure = repository.changePassword("wrong", "Updated2").awaitFinalResult()
+        assertThat(failure).isInstanceOf(Result.Error::class)
+        assertThat(localDataSource.getTokens()).isEqualTo(tokens)
+        assertThat(cacheCleaner.clearCallCount).isEqualTo(0)
+
+        sessionApi.accountError = null
+        val result = repository.changePassword("Password1", "Updated2").awaitFinalResult()
+        assertThat(result).isInstanceOf(Result.Success::class)
+        assertThat(sessionApi.passwordChange?.currentPassword).isEqualTo("Password1")
+        assertThat(sessionApi.passwordChange?.newPassword).isEqualTo("Updated2")
+        assertThat(localDataSource.getTokens()).isNull()
+        assertThat(localDataSource.getUser().first()).isNull()
+        assertThat(cacheCleaner.clearCallCount).isEqualTo(1)
+    }
+
+    @Test
+    fun `delete requires a successful response before clearing credentials and cached data`() = runTest {
+        val tokens = TokenPair("access-1", "refresh-1")
+        localDataSource.saveTokens(tokens)
+        localDataSource.saveUser(cachedUser())
+        sessionApi.accountError = NetworkException.Conflict()
+        assertThat(repository.deleteAccount().awaitFinalResult()).isInstanceOf(Result.Error::class)
+        assertThat(localDataSource.getTokens()).isEqualTo(tokens)
+        assertThat(cacheCleaner.clearCallCount).isEqualTo(0)
+
+        sessionApi.accountError = null
+        assertThat(repository.deleteAccount().awaitFinalResult()).isInstanceOf(Result.Success::class)
+        assertThat(sessionApi.deleted).isEqualTo(true)
+        assertThat(localDataSource.getTokens()).isNull()
+        assertThat(localDataSource.getUser().first()).isNull()
+        assertThat(cacheCleaner.clearCallCount).isEqualTo(1)
+    }
+
+    @Test
     fun `log out revokes the refresh token server-side and clears local state`() = runTest {
         localDataSource.saveTokens(TokenPair("access-1", "refresh-1"))
         localDataSource.saveUser(cachedUser())

@@ -7,9 +7,11 @@ import ru.gohasoft.wanderingtable.data.main.remote.dto.CreateTableDto
 import ru.gohasoft.wanderingtable.data.main.remote.dto.MaintenanceDto
 import ru.gohasoft.wanderingtable.data.main.remote.dto.ReleaseTableDto
 import ru.gohasoft.wanderingtable.core.data.datasource.withErrorHandling
+import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventStatus
 import ru.gohasoft.wanderingtable.data.main.remote.api.ClubTablesApi
 import ru.gohasoft.wanderingtable.data.main.remote.api.EventsApi
 import ru.gohasoft.wanderingtable.data.main.remote.api.GamesApi
+import ru.gohasoft.wanderingtable.data.main.remote.api.HISTORY_PAGE_SIZE
 import ru.gohasoft.wanderingtable.data.main.remote.api.NotesApi
 import ru.gohasoft.wanderingtable.data.main.remote.api.UsersApi
 import ru.gohasoft.wanderingtable.data.main.remote.dto.CreateGameRequestDto
@@ -19,6 +21,7 @@ import ru.gohasoft.wanderingtable.data.main.remote.dto.FinishGameDto
 import ru.gohasoft.wanderingtable.data.main.remote.dto.GameDto
 import ru.gohasoft.wanderingtable.data.main.remote.dto.NoteDto
 import ru.gohasoft.wanderingtable.data.main.remote.dto.PageDto
+import ru.gohasoft.wanderingtable.data.main.remote.dto.UpdateAvatarRequestDto
 import ru.gohasoft.wanderingtable.data.main.remote.dto.UpdateNameRequestDto
 import ru.gohasoft.wanderingtable.data.main.remote.dto.UpdateRolesRequestDto
 import ru.gohasoft.wanderingtable.data.main.remote.dto.UpsertNoteRequestDto
@@ -67,6 +70,15 @@ internal class RemoteDataSource @Inject constructor(
     suspend fun getUserGames(userId: String): PageDto<EventDto> =
         withErrorHandling { eventsApi.getUserGames(userId) }
 
+    suspend fun getGameHistory(userId: String, page: Int): PageDto<EventDto> = withErrorHandling {
+        eventsApi.getUserGames(
+            userId = userId,
+            page = page,
+            size = HISTORY_PAGE_SIZE,
+            status = GameEventStatus.FINISHED.name,
+        )
+    }
+
     suspend fun createRegularGame(body: CreateRegularGameRequestDto): EventDto =
         withErrorHandling { eventsApi.createRegularGame(body) }
 
@@ -102,6 +114,9 @@ internal class RemoteDataSource @Inject constructor(
     suspend fun deleteNews(newsId: String) = withErrorHandling { notesApi.deleteNews(newsId) }
 
     suspend fun getProfile(): UserProfileDto = withErrorHandling { usersApi.me() }
+
+    suspend fun updateAvatar(imageBase64: String): UserProfileDto =
+        withErrorHandling { usersApi.updateAvatar(UpdateAvatarRequestDto(imageBase64)) }
 
     suspend fun updateName(name: String) = withErrorHandling { usersApi.updateName(UpdateNameRequestDto(name)) }
 

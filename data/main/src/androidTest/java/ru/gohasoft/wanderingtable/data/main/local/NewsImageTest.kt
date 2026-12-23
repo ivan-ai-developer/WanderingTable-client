@@ -41,7 +41,8 @@ class NewsImageTest {
                 assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
             }
             bitmap.recycle()
-            val encoded = NewsImageDataSource(context).encode(uri.toString())
+            val images = ImageDataSource(context)
+            val encoded = images.encodeNewsImage(uri.toString())
             val jpeg = Base64.getDecoder().decode(encoded)
             val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, options)
@@ -49,6 +50,13 @@ class NewsImageTest {
             assertEquals(1600, options.outWidth)
             assertEquals(800, options.outHeight)
             assertTrue(jpeg.size <= 2 * 1024 * 1024)
+
+            val avatar = Base64.getDecoder().decode(images.encodeAvatar(uri.toString()))
+            BitmapFactory.decodeByteArray(avatar, 0, avatar.size, options)
+            assertEquals("image/jpeg", options.outMimeType)
+            assertEquals(512, options.outWidth)
+            assertEquals(256, options.outHeight)
+            assertTrue(avatar.size <= 256 * 1024)
         } finally {
             resolver.delete(uri, null, null)
         }

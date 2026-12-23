@@ -24,12 +24,16 @@ import ru.gohasoft.wanderingtable.core.presentation.utils.SnackbarScreenConfig
 import ru.gohasoft.wanderingtable.core.presentation.viewmodel.MviViewModel
 import ru.gohasoft.wanderingtable.feature.main.mapper.toLoadError
 import ru.gohasoft.wanderingtable.feature.main.mapper.toProfileUi
+import ru.gohasoft.wanderingtable.feature.main.screen.about.AboutAppScreen
+import ru.gohasoft.wanderingtable.feature.main.screen.accountsettings.AccountSettingsScreen
+import ru.gohasoft.wanderingtable.feature.main.screen.gamehistory.GameHistoryScreen
 import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.profile.ProfileEvent.OnClubAdminClick
 import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.profile.ProfileEvent.OnLogOutClick
 import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.profile.ProfileEvent.OnNotificationSettingsClick
 import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.profile.ProfileEvent.OnRetryClick
 import ru.gohasoft.wanderingtable.feature.main.screen.clubadmin.ClubAdminScreen
 import ru.gohasoft.wanderingtable.feature.main.screen.settings.NotificationSettingsScreen
+import ru.gohasoft.wanderingtable.feature.main.screen.support.SupportScreen
 
 @HiltViewModel
 internal class ProfileViewModel @Inject constructor(
@@ -62,7 +66,20 @@ internal class ProfileViewModel @Inject constructor(
                 hasResumed = true
             }
             ProfileEvent.OnRefresh -> load(manual = true)
+            ProfileEvent.OnGameHistoryClick -> if (!state.value.isLoggingOut) {
+                val profile = state.value.profile ?: return
+                router.execute(Forward(GameHistoryScreen(profile.userId)))
+            }
+            ProfileEvent.OnAccountSettingsClick -> if (!state.value.isLoggingOut) {
+                router.execute(Forward(AccountSettingsScreen))
+            }
             OnNotificationSettingsClick -> router.execute(Forward(NotificationSettingsScreen))
+            ProfileEvent.OnSupportClick -> if (!state.value.isLoggingOut) {
+                router.execute(Forward(SupportScreen))
+            }
+            ProfileEvent.OnAboutAppClick -> if (!state.value.isLoggingOut) {
+                router.execute(Forward(AboutAppScreen))
+            }
             OnClubAdminClick -> router.execute(Forward(ClubAdminScreen))
             OnLogOutClick -> logOut()
             OnRetryClick -> load()

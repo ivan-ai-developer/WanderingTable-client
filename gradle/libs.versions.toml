@@ -1,13 +1,12 @@
 [versions]
-# NOTE: this project builds against compileSdk 36. Anything requiring `minCompileSdk=37`
-# (core-ktx 1.19.0, hilt-navigation-compose 1.4.0, compose-bom 2026.08.00 → ui 1.12.0) is held
-# back deliberately — bump COMPILE_SDK in build-logic/.../KotlinAndroid.kt first, then these.
+# SDK levels are configured in build-logic/convention/src/main/kotlin/KotlinAndroid.kt.
 activityCompose = "1.13.0"
 androidxTestRunner = "1.7.0"
 agp = "9.3.1"
 assertk = "0.28.1"
 coil = "3.3.0"
 composeBom = "2026.06.01"
+composeRemote = "1.0.0-alpha26"
 coreKtx = "1.18.0"
 coreSplashscreen = "1.0.1"
 datastorePreferences = "1.2.1"
@@ -27,7 +26,7 @@ kotlinxCoroutines = "1.11.0"
 kotlinxSerialization = "1.11.0"
 ksp = "2.3.11"
 # One number for every androidx.lifecycle artifact — split refs (2.10.0/2.10.0/2.6.1) let Gradle
-# silently resolve conflicts between them. 2.11.0 needs compileSdk 37, so 2.10.0 is the ceiling.
+# silently resolve conflicts between them.
 lifecycle = "2.10.0"
 nav3 = "1.1.6"
 okhttp = "5.4.0"
@@ -45,6 +44,8 @@ firebase-messaging = { group = "com.google.firebase", name = "firebase-messaging
 androidx-compose-foundation = { group = "androidx.compose.foundation", name = "foundation" }
 androidx-compose-material-icons-core = { group = "androidx.compose.material", name = "material-icons-core" }
 androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
+androidx-compose-remote-core = { group = "androidx.compose.remote", name = "remote-core", version.ref = "composeRemote" }
+androidx-compose-remote-player = { group = "androidx.compose.remote", name = "remote-player-compose", version.ref = "composeRemote" }
 androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
 androidx-compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
 androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }

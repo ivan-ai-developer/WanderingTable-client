@@ -12,7 +12,7 @@ android {
     defaultConfig {
         applicationId = "ru.gohasoft.wanderingtable"
         versionCode = 1
-        versionName = "1.0"
+        versionName = "0.0.1"
     }
 
     buildFeatures {

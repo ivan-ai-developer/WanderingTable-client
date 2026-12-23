@@ -4,6 +4,7 @@ import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.domain.model.event.GameEvent
+import ru.gohasoft.wanderingtable.core.domain.model.event.GameHistoryPage
 import ru.gohasoft.wanderingtable.core.domain.model.event.PlayerResult
 import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventStatus
 
@@ -17,6 +18,9 @@ interface GameEventRepository {
 
     /** Plays the given user took part in, most recent first. */
     fun getUserGames(userId: String): Flow<Result<List<GameEvent>>>
+
+    /** One page of the user's completed regular and tournament games, newest first. */
+    fun getGameHistory(userId: String, page: Int): Flow<Result<GameHistoryPage>>
 
     /** Posts a "find an opponent" request. The caller becomes its first participant. */
     fun createRegularGame(

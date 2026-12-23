@@ -7,8 +7,8 @@ import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.domain.exception.NetworkException
 import ru.gohasoft.wanderingtable.core.domain.model.news.NewsItem
 import ru.gohasoft.wanderingtable.core.domain.repository.NewsRepository
+import ru.gohasoft.wanderingtable.data.main.local.ImageDataSource
 import ru.gohasoft.wanderingtable.data.main.local.LocalDataSource
-import ru.gohasoft.wanderingtable.data.main.local.NewsImageDataSource
 import ru.gohasoft.wanderingtable.data.main.mapper.toNewsItem
 import ru.gohasoft.wanderingtable.data.main.mapper.toNewsItems
 import ru.gohasoft.wanderingtable.data.main.remote.RemoteDataSource
@@ -17,7 +17,7 @@ import ru.gohasoft.wanderingtable.data.main.remote.dto.UpsertNoteRequestDto
 internal class OfflineFirstNewsRepository @Inject constructor(
     private val remoteDataSource: RemoteDataSource,
     private val localDataSource: LocalDataSource,
-    private val images: NewsImageDataSource,
+    private val images: ImageDataSource,
 ) : NewsRepository {
 
     override fun getNews(): Flow<Result<List<NewsItem>>> = ResultFlow.offlineFirst(
@@ -57,7 +57,7 @@ internal class OfflineFirstNewsRepository @Inject constructor(
             id = newsId,
             title = title,
             content = content,
-            imageBase64 = imageUri?.let { images.encode(it) },
+            imageBase64 = imageUri?.let { images.encodeNewsImage(it) },
             removeImage = removeImage,
         )
         val post = remoteDataSource.upsertNews(request).toNewsItem()
