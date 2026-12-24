@@ -12,4 +12,5 @@ internal data class NewsItemUi(
     /** "by you" or the generic club byline — `ownerId` cannot be resolved to a name. */
     val byline: TextResource,
     val imageUrl: String? = null,
+    val cardDocumentId: String? = null,
 )

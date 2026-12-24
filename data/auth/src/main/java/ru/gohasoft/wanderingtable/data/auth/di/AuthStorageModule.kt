@@ -11,15 +11,22 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.map
 import retrofit2.Retrofit
+import ru.gohasoft.wanderingtable.core.data.cache.AccountIdSource
 import ru.gohasoft.wanderingtable.core.network.di.AuthenticatedClient
 import ru.gohasoft.wanderingtable.core.network.di.PlainClient
+import ru.gohasoft.wanderingtable.data.auth.local.LocalDataSource
 import ru.gohasoft.wanderingtable.data.auth.remote.api.AuthApi
 import ru.gohasoft.wanderingtable.data.auth.remote.api.SessionApi
 
 @Module
 @InstallIn(SingletonComponent::class)
 internal object AuthStorageModule {
+
+    @Provides
+    fun provideAccountIds(local: LocalDataSource): AccountIdSource =
+        AccountIdSource { local.getUser().map { it?.id } }
 
     /** Every `auth` endpoint is public, and the plain client keeps refresh out of the 401 loop. */
     @Provides

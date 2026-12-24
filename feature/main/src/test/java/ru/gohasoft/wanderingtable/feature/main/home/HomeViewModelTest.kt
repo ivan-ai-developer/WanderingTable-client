@@ -8,8 +8,12 @@ import assertk.assertions.isFalse
 import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
+import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -23,7 +27,9 @@ import ru.gohasoft.wanderingtable.core.domain.exception.NetworkException
 import ru.gohasoft.wanderingtable.core.domain.model.Session
 import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventStatus
 import ru.gohasoft.wanderingtable.core.domain.model.news.NewsFeed
+import ru.gohasoft.wanderingtable.core.domain.model.remoteui.RemoteUiVariant
 import ru.gohasoft.wanderingtable.core.domain.model.user.User
+import ru.gohasoft.wanderingtable.core.domain.repository.RemoteUiRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeAuthRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeGameEventRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeGameRepository
@@ -232,11 +238,84 @@ class HomeViewModelTest {
         assertThat(viewModel.state.value.isRefreshing).isEqualTo(false)
     }
 
+    private val requests = mutableListOf<RemoteUiVariant>()
+    private val active = mutableSetOf<RemoteUiVariant>()
+    private val document by lazy { File(requireNotNull(System.getProperty("support.testDocument"))).readBytes() }
+    private val remoteUi = object : RemoteUiRepository {
+        override fun <T : Any> getDocument(variant: RemoteUiVariant, decode: (ByteArray) -> T?): Flow<Result<T>> = flow {
+            requests += variant
+            active += variant
+            try {
+                when (variant.id) {
+                    "missing" -> emit(Result.Error(NetworkException.NotFound()))
+                    "broken" -> emit(Result.Success(decode(byteArrayOf(1))))
+                    else -> emit(Result.Success(decode(document)))
+                }
+                awaitCancellation()
+            } finally {
+                active -= variant
+            }
+        }
+    }
+
+    @Test
+    fun `two rows share one request but get separate players and refresh retries once`() = runTest {
+        newsRepository.news = List(3) { TestGameEvents.news(id = "n$it").copy(cardDocumentId = "card") }
+        val vm = createViewModel()
+        val card = RemoteUiVariant("card", "ru-RU", false)
+        assertThat(vm.state.value.news.first().cardDocumentId).isEqualTo("card")
+        assertThat(requests).hasSize(0)
+        vm.onEvent(HomeEvent.OnCardShown(card))
+        vm.onEvent(HomeEvent.OnCardShown(card))
+        vm.onEvent(HomeEvent.OnCardHidden(card))
+        val source = vm.state.value.cards.getValue(card)
+        val first = requireNotNull(source.newDocument())
+        val second = requireNotNull(source.newDocument())
+        assertThat(first === second).isFalse()
+        assertThat(requests).containsExactly(card)
+        vm.onEvent(HomeEvent.OnRefresh)
+        assertThat(requests).containsExactly(card, card)
+        vm.onEvent(HomeEvent.OnCardHidden(card))
+    }
+
+    @Test
+    fun `bad components leave native rows and do not block other variants`() = runTest {
+        val vm = createViewModel()
+        val variant = RemoteUiVariant("card", "en", false)
+        val variants = listOf(variant, variant.copy(dark = true), variant.copy(language = "ru"))
+        for (request in variants + listOf(variant.copy(id = "missing"), variant.copy(id = "broken"))) {
+            vm.onEvent(HomeEvent.OnCardShown(request))
+            vm.onEvent(HomeEvent.OnCardHidden(request))
+            vm.onEvent(HomeEvent.OnCardShown(request))
+        }
+        assertThat(requests).hasSize(5)
+        assertThat(vm.state.value.cards.keys).isEqualTo(variants.toSet())
+        assertThat(vm.state.value.error).isNull()
+    }
+
+    @Test
+    fun `scrolling retains only four offscreen requests and never evicts a visible row`() = runTest {
+        val vm = createViewModel()
+        val pinned = RemoteUiVariant("pinned", "en", false)
+        vm.onEvent(HomeEvent.OnCardShown(pinned))
+        repeat(30) {
+            val variant = pinned.copy(id = "card-$it")
+            vm.onEvent(HomeEvent.OnCardShown(variant))
+            vm.onEvent(HomeEvent.OnCardHidden(variant))
+        }
+        assertThat(active).hasSize(5)
+        assertThat(vm.state.value.cards).hasSize(5)
+        assertThat(vm.state.value.cards[pinned]).isNotNull()
+        vm.onEvent(HomeEvent.OnCardShown(pinned.copy(id = "card-29")))
+        assertThat(requests).hasSize(31)
+    }
+
     private fun createViewModel() = HomeViewModel(
         router = router,
         authRepository = authRepository,
         gameRepository = gameRepository,
         gameEventRepository = gameEventRepository,
         newsRepository = newsRepository,
+        remoteUiRepository = remoteUi,
     )
 }

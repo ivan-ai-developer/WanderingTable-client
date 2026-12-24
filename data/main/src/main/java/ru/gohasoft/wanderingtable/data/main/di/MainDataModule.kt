@@ -1,24 +1,22 @@
 package ru.gohasoft.wanderingtable.data.main.di
 
 import dagger.Binds
-import ru.gohasoft.wanderingtable.core.domain.repository.ClubTableRepository
-import ru.gohasoft.wanderingtable.data.main.repository.OnlineClubTableRepository
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import ru.gohasoft.wanderingtable.core.data.cache.CacheCleaner
+import ru.gohasoft.wanderingtable.core.domain.repository.ClubTableRepository
 import ru.gohasoft.wanderingtable.core.domain.repository.GameEventRepository
 import ru.gohasoft.wanderingtable.core.domain.repository.GameRepository
 import ru.gohasoft.wanderingtable.core.domain.repository.NewsRepository
-import ru.gohasoft.wanderingtable.core.domain.repository.SupportRepository
 import ru.gohasoft.wanderingtable.core.domain.repository.UserRepository
 import ru.gohasoft.wanderingtable.data.main.local.LocalDataSource
 import ru.gohasoft.wanderingtable.data.main.repository.OfflineFirstGameEventRepository
 import ru.gohasoft.wanderingtable.data.main.repository.OfflineFirstGameRepository
 import ru.gohasoft.wanderingtable.data.main.repository.OfflineFirstNewsRepository
 import ru.gohasoft.wanderingtable.data.main.repository.OfflineFirstUserRepository
-import ru.gohasoft.wanderingtable.data.main.repository.OnlineSupportRepository
+import ru.gohasoft.wanderingtable.data.main.repository.OnlineClubTableRepository
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -35,9 +33,6 @@ internal interface MainDataModule {
 
     @Binds
     fun bindNewsRepository(impl: OfflineFirstNewsRepository): NewsRepository
-
-    @Binds
-    fun bindSupportRepository(impl: OnlineSupportRepository): SupportRepository
 
     @Binds
     fun bindUserRepository(impl: OfflineFirstUserRepository): UserRepository

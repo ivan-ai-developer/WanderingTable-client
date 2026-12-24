@@ -325,6 +325,7 @@
     </plurals>
 
     <string name="support_title">Help and support</string>
+    <string name="support_cached">Couldn’t refresh. Showing the saved version.</string>
     <string name="support_load_error">Couldn’t load help and support</string>
     <string name="support_invalid_document">This version of the app can’t display the support page.</string>
     <string name="support_no_dialer">Couldn’t open the phone app. You can reach the club at %1$s.</string>

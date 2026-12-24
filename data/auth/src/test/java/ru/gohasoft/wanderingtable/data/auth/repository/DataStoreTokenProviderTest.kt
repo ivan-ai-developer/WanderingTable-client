@@ -8,6 +8,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Test
 import ru.gohasoft.wanderingtable.core.network.auth.TokenPair
+import ru.gohasoft.wanderingtable.data.auth.fake.FakeCacheCleaner
 import ru.gohasoft.wanderingtable.data.auth.fake.FakePreferencesDataStore
 import ru.gohasoft.wanderingtable.data.auth.fake.FakeTokenCipher
 import ru.gohasoft.wanderingtable.data.auth.local.LocalDataSource
@@ -20,7 +21,8 @@ class DataStoreTokenProviderTest {
         cipher = FakeTokenCipher(),
         json = Json { ignoreUnknownKeys = true },
     )
-    private val provider = DataStoreTokenProvider(localDataSource)
+    private val cache = FakeCacheCleaner()
+    private val provider = DataStoreTokenProvider(localDataSource) { setOf(cache) }
 
     @Test
     fun `updated tokens are readable back`() = runTest {
@@ -37,6 +39,7 @@ class DataStoreTokenProviderTest {
 
         provider.clearSession()
 
+        assertThat(cache.clearCallCount).isEqualTo(1)
         assertThat(provider.accessToken()).isNull()
         // TokenBackedAuthRepository.getSession treats a cached user as proof of a session, so
         // leaving one behind would strand the app on credentials it can no longer refresh.

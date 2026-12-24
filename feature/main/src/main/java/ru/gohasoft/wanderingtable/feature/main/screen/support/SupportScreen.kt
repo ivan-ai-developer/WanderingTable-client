@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -32,6 +34,8 @@ import kotlinx.serialization.Serializable
 import ru.gohasoft.wanderingtable.core.presentation.navigation.screen.compose.ComposableScreen
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.getText
 import ru.gohasoft.wanderingtable.core.presentation.viewmodel.MviContent
+import ru.gohasoft.wanderingtable.core.remotecompose.RemoteUiPlayer
+import ru.gohasoft.wanderingtable.core.remotecompose.isRemoteDialNumber
 import ru.gohasoft.wanderingtable.core.uikit.components.appbar.BackTopBar
 import ru.gohasoft.wanderingtable.core.uikit.components.state.LoadingState
 import ru.gohasoft.wanderingtable.core.uikit.components.state.MessageState
@@ -45,7 +49,7 @@ internal data object SupportScreen : ComposableScreen() {
     override fun Content() {
         val viewModel = hiltViewModel<SupportViewModel>()
         val context = LocalContext.current
-        val language = LocalConfiguration.current.locales[0].language
+        val language = LocalConfiguration.current.locales[0].toLanguageTag()
         val dark = isSystemInDarkTheme()
         LaunchedEffect(language, dark) {
             viewModel.onEvent(SupportEvent.OnLoad(language, dark))
@@ -62,13 +66,15 @@ internal data object SupportScreen : ComposableScreen() {
     }
 }
 
-internal fun Context.openDialer(number: String): Boolean = try {
-    startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)))
-    true
-} catch (_: ActivityNotFoundException) {
-    false
-} catch (_: SecurityException) {
-    false
+internal fun Context.openDialer(number: String): Boolean {
+    return isRemoteDialNumber(number) && try {
+        startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)))
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    } catch (_: SecurityException) {
+        false
+    }
 }
 
 @Composable
@@ -102,11 +108,26 @@ internal fun SupportContent(
                     actionText = stringResource(R.string.main_action_retry),
                     onActionClick = { onEvent(SupportEvent.OnRetryClick) },
                 )
-                is SupportState.Ready -> SupportDocument(
-                    document = state.document,
-                    onCall = { number -> onEvent(SupportEvent.OnCallClick(number)) },
+                is SupportState.Ready -> Column(
                     modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth(),
-                )
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    if (state.refreshFailed) {
+                        Text(
+                            text = stringResource(R.string.support_cached),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        TextButton(onClick = { onEvent(SupportEvent.OnRetryClick) }) {
+                            Text(stringResource(R.string.main_action_retry))
+                        }
+                    }
+                    RemoteUiPlayer(
+                        document = state.document,
+                        onDial = { number -> onEvent(SupportEvent.OnCallClick(number)) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
         }
     }

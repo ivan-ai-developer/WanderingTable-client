@@ -87,11 +87,7 @@ internal class TokenBackedAuthRepository @Inject constructor(
         clearSession()
     }
 
-    private suspend fun clearSession() {
-        localDataSource.clear()
-        // A failing feature cache must not prevent the remaining stores from being cleared.
-        cacheCleaners.forEach { cleaner -> runCatching { cleaner.clear() } }
-    }
+    private suspend fun clearSession() = localDataSource.clearSession(cacheCleaners)
 
     override fun requestPasswordReset(email: String): Flow<Result<Unit>> =
         ResultFlow.onlineOnly { remoteDataSource.forgotPassword(email) }

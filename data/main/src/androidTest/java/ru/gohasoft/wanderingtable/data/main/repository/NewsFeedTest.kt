@@ -3,6 +3,7 @@ package ru.gohasoft.wanderingtable.data.main.repository
 import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.IOException
+import java.util.UUID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -48,6 +49,46 @@ class NewsFeedTest {
     fun closeDatabase() = database.close()
 
     @Test
+    fun migratingVersionFourPreservesNativePostsAndAddsAnOptionalCardId() = runBlocking {
+        val name = "test-news-${UUID.randomUUID()}.db"
+        fun open() = Room.databaseBuilder(context, MainDatabase::class.java, name)
+            .addMigrations(MainDatabase.MIGRATION_4_5)
+            .build()
+        try {
+            val original = open()
+            try {
+                original.openHelper.writableDatabase.apply {
+                    execSQL("DROP TABLE news")
+                    execSQL(
+                        """CREATE TABLE news (
+                            id TEXT NOT NULL PRIMARY KEY, title TEXT NOT NULL, content TEXT NOT NULL,
+                            createdAt INTEGER NOT NULL, ownerId TEXT NOT NULL, position INTEGER NOT NULL,
+                            imageUrl TEXT
+                        )""",
+                    )
+                    execSQL("INSERT INTO news VALUES ('old','News','Text',1,'me',0,'cover')")
+                    version = 4
+                }
+            } finally {
+                original.close()
+            }
+            val migrated = open()
+            try {
+                val row = migrated.newsDao().observeNews().first().single()
+                assertEquals("old", row.id)
+                assertEquals("cover", row.imageUrl)
+                assertNull(row.cardDocumentId)
+                migrated.newsDao().upsert(row.copy(cardDocumentId = "club-card"))
+                assertEquals("club-card", migrated.newsDao().observeNews().first().single().cardDocumentId)
+            } finally {
+                migrated.close()
+            }
+        } finally {
+            context.deleteDatabase(name)
+        }
+    }
+
+    @Test
     fun pagesOverlapWithoutDuplicatesAndDetailLookupsDoNotReorderTheFeed() = runBlocking {
         withTimeout(15_000) {
             val first = repository.getNews().first { !it.isLoading }
@@ -85,6 +126,8 @@ class NewsFeedTest {
             api.offline = true
             val cached = repository.getNews().first { !it.isLoading }
             assertTrue(cached.isError)
+            assertEquals("club-card", cached.data?.items?.first()?.cardDocumentId)
+            assertNull(cached.data?.items?.last()?.cardDocumentId)
             assertEquals(listOf("a", "b", "c"), cached.data?.items?.map { it.id })
         }
     }
@@ -98,7 +141,12 @@ class NewsFeedTest {
             requests += page
             if (offline) throw IOException("Offline")
             return PageDto(
-                content = pages[page].map { NoteDto(it, it, createdAt = "2026-12-22T09:00:00Z", ownerId = "me") },
+                content = pages[page].map {
+                    NoteDto(
+                        it, it, createdAt = "2026-12-22T09:00:00Z", ownerId = "me",
+                        cardDocumentId = if (it == "a") "club-card" else null,
+                    )
+                },
                 page = page,
                 size = size,
                 totalPages = pages.size,

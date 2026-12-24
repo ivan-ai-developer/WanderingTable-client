@@ -10,4 +10,5 @@ data class NewsItem(
     val createdAt: Instant,
     val ownerId: String,
     val imageUrl: String? = null,
+    val cardDocumentId: String? = null,
 )

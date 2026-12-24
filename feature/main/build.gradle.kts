@@ -12,11 +12,10 @@ android {
 dependencies {
     implementation(project(":core:domain"))
     implementation(project(":core:presentation"))
+    implementation(project(":core:remote-compose"))
     implementation(project(":core:uikit"))
     // For the runtime permission prompt in notification settings.
     implementation(libs.androidx.activity.compose)
-    implementation(libs.androidx.compose.remote.core)
-    implementation(libs.androidx.compose.remote.player)
     implementation(libs.androidx.core.ktx)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)

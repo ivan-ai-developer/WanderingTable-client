@@ -25,6 +25,7 @@ import ru.gohasoft.wanderingtable.core.domain.repository.AuthRepository
 import ru.gohasoft.wanderingtable.core.domain.repository.GameEventRepository
 import ru.gohasoft.wanderingtable.core.domain.repository.GameRepository
 import ru.gohasoft.wanderingtable.core.domain.repository.NewsRepository
+import ru.gohasoft.wanderingtable.core.domain.repository.RemoteUiRepository
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.Forward
 import ru.gohasoft.wanderingtable.core.presentation.navigation.router.Router
 import ru.gohasoft.wanderingtable.core.presentation.viewmodel.MviViewModel
@@ -54,6 +55,7 @@ internal class HomeViewModel @Inject constructor(
     private val gameRepository: GameRepository,
     private val gameEventRepository: GameEventRepository,
     private val newsRepository: NewsRepository,
+    remoteUiRepository: RemoteUiRepository,
 ) : MviViewModel<HomeState, HomeEvent, Unit>() {
 
     private val _state = MutableStateFlow(HomeState())
@@ -63,6 +65,12 @@ internal class HomeViewModel @Inject constructor(
      *  stacking a second one on top of it. */
     private var loadJob: Job? = null
     private val newsRequest = MutableStateFlow(NewsRequest(0))
+    private val documents = NewsCardDocuments(viewModelScope, remoteUiRepository) { variant, source ->
+        _state.update { current ->
+            val cards = if (source == null) current.cards - variant else current.cards + (variant to source)
+            current.copy(cards = cards)
+        }
+    }
 
     init {
         load()
@@ -70,6 +78,8 @@ internal class HomeViewModel @Inject constructor(
 
     override fun onEvent(event: HomeEvent) {
         when (event) {
+            is HomeEvent.OnCardShown -> documents.show(event.variant)
+            is HomeEvent.OnCardHidden -> documents.hide(event.variant)
             OnNextGameClick -> navigateToNextGame()
             is OnNewsClick -> router.execute(Forward(NewsDetailScreen(newsId = event.newsId)))
             OnSeeAllNewsClick -> _state.update { it.copy(showAllNews = true) }
@@ -96,6 +106,10 @@ internal class HomeViewModel @Inject constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun load(refresh: Boolean = false) {
         loadJob?.cancel()
+        if (refresh) {
+            _state.update { it.copy(cards = emptyMap()) }
+            documents.refresh()
+        }
         newsRequest.value = NewsRequest(0)
         loadJob = viewModelScope.launch {
             _state.update {

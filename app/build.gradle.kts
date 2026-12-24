@@ -32,6 +32,7 @@ dependencies {
     implementation(project(":core:uikit"))
     implementation(project(":core:presentation"))
     implementation(project(":core:domain"))
+    implementation(project(":core:remote-compose"))
     implementation(project(":feature:auth"))
     implementation(project(":feature:main"))
     implementation(project(":data:auth"))

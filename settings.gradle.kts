@@ -28,6 +28,7 @@ include(
     ":app",
     ":core:domain",
     ":core:presentation",
+    ":core:remote-compose",
     ":core:data",
     ":core:network",
     ":core:uikit",

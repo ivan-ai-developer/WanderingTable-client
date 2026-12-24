@@ -4,10 +4,13 @@ import app.cash.turbine.test
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
+import assertk.assertions.isNull
+import assertk.assertions.isNotNull
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -17,9 +20,11 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.domain.exception.NetworkException
-import ru.gohasoft.wanderingtable.core.domain.repository.SupportRepository
+import ru.gohasoft.wanderingtable.core.domain.model.remoteui.RemoteUiVariant
+import ru.gohasoft.wanderingtable.core.domain.repository.RemoteUiRepository
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.Back
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.ShowSnackbar
+import ru.gohasoft.wanderingtable.core.remotecompose.RemoteDocument
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeRouter
 import ru.gohasoft.wanderingtable.feature.main.screen.support.SupportEffect
 import ru.gohasoft.wanderingtable.feature.main.screen.support.SupportEvent
@@ -32,9 +37,18 @@ class SupportViewModelTest {
     private val request = SupportEvent.OnLoad("ru", dark = false)
     private val requests = mutableListOf<SupportEvent.OnLoad>()
     private var response: Result<ByteArray> = Result.Error(NetworkException.NoInternet())
-    private val repository = object : SupportRepository {
-        override fun getDocument(language: String, dark: Boolean) = flowOf(response).also {
-            requests += SupportEvent.OnLoad(language, dark)
+    private val document = File(requireNotNull(System.getProperty("support.testDocument"))).readBytes()
+    private val repository = object : RemoteUiRepository {
+        override fun <T : Any> getDocument(variant: RemoteUiVariant, decode: (ByteArray) -> T?): Flow<Result<T>> = flow {
+            assertThat(variant.id).isEqualTo("support")
+            requests += SupportEvent.OnLoad(variant.language, variant.dark)
+            val result = response
+            val value = result.data?.let(decode)
+            emit(when (result) {
+                is Result.Loading -> Result.Loading(value)
+                is Result.Error -> Result.Error(result.error, value)
+                is Result.Success -> Result.Success(value)
+            })
         }
     }
 
@@ -51,7 +65,7 @@ class SupportViewModelTest {
     @Test
     fun `one tap opens the dialer once with the displayed club number`() = runTest {
         val vm = SupportViewModel(router, repository)
-        response = Result.Success(File(System.getProperty("support.testDocument")).readBytes())
+        response = Result.Success(document)
         vm.state.test {
             assertThat(awaitItem()).isEqualTo(SupportState.Loading)
             vm.onEvent(request)
@@ -65,6 +79,35 @@ class SupportViewModelTest {
             assertThat(vm.state.value).isInstanceOf(SupportState.Error::class)
             expectNoEvents()
         }
+    }
+
+    @Test
+    fun `rejects oversized truncated and newer documents`() {
+        assertThat(RemoteDocument.decode(document)).isNotNull()
+        assertThat(RemoteDocument.decode(document.copyOf(40))).isNull()
+        assertThat(RemoteDocument.decode(ByteArray(RemoteUiVariant.MAX_BYTES + 1))).isNull()
+        // alpha26 Header: the first operation stores the major version in the low 16 bits.
+        val newer = document.copyOf().also { it[4] = 2 }
+        assertThat(RemoteDocument.decode(newer)).isNull()
+    }
+
+    @Test
+    fun `cached page survives failed refresh retry and variant changes`() = runTest {
+        val vm = SupportViewModel(router, repository)
+        response = Result.Error(NetworkException.NoInternet(), document)
+        vm.onEvent(request)
+        assertThat((vm.state.value as SupportState.Ready).refreshFailed).isEqualTo(true)
+        response = Result.Success(document)
+        vm.onEvent(SupportEvent.OnRetryClick)
+        assertThat((vm.state.value as SupportState.Ready).refreshFailed).isEqualTo(false)
+        val dark = request.copy(dark = true)
+        val english = dark.copy(language = "en-GB")
+        vm.onEvent(dark)
+        vm.onEvent(dark)
+        response = Result.Error(NetworkException.NoInternet())
+        vm.onEvent(english)
+        assertThat(vm.state.value).isInstanceOf(SupportState.Error::class)
+        assertThat(requests).isEqualTo(listOf(request, request, dark, english))
     }
 
     @Test

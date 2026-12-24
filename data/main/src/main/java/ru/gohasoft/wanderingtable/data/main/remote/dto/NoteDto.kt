@@ -11,4 +11,5 @@ internal data class NoteDto(
     val createdAt: String,
     val ownerId: String,
     val imageUrl: String? = null,
+    val cardDocumentId: String? = null,
 )

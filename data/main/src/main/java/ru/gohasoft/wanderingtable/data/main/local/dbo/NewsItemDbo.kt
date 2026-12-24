@@ -13,4 +13,5 @@ internal data class NewsItemDbo(
     /** Ordering as the server returned it, so the cached feed reads the same way. */
     val position: Int,
     val imageUrl: String? = null,
+    val cardDocumentId: String? = null,
 )

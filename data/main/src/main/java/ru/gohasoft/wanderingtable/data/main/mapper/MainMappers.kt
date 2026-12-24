@@ -106,6 +106,7 @@ internal fun NoteDto.toNewsItemOrNull(): NewsItem? {
         createdAt = created,
         ownerId = ownerId,
         imageUrl = imageUrl,
+        cardDocumentId = cardDocumentId,
     )
 }
 

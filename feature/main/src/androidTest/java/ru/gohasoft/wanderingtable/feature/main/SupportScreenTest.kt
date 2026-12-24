@@ -6,6 +6,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertHasClickAction
@@ -25,21 +26,22 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import ru.gohasoft.wanderingtable.core.remotecompose.RemoteDocument
+import ru.gohasoft.wanderingtable.core.remotecompose.RemoteUiPlayer
 import ru.gohasoft.wanderingtable.core.uikit.theme.WanderingTableTheme
 import ru.gohasoft.wanderingtable.feature.main.screen.support.SupportContent
 import ru.gohasoft.wanderingtable.feature.main.screen.support.SupportEvent
 import ru.gohasoft.wanderingtable.feature.main.screen.support.SupportState
-import ru.gohasoft.wanderingtable.feature.main.screen.support.decodeSupportDocument
 import ru.gohasoft.wanderingtable.feature.main.screen.support.openDialer
 
 class SupportScreenTest {
     @get:Rule val compose = createComposeRule()
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private fun serverPage(language: String): SupportState.Ready {
+    private fun serverPage(variant: String): SupportState.Ready {
         val assets = InstrumentationRegistry.getInstrumentation().context.assets
-        val bytes = assets.open("support-$language.rc").use { it.readBytes() }
-        return SupportState.Ready(decodeSupportDocument(bytes))
+        val bytes = assets.open("support-$variant.rc").use { it.readBytes() }
+        return SupportState.Ready(requireNotNull(RemoteDocument.decode(bytes)))
     }
 
     @Test
@@ -47,7 +49,7 @@ class SupportScreenTest {
         val events = mutableListOf<SupportEvent>()
         val state = serverPage("ru")
         compose.setContent {
-            WanderingTableTheme {
+            WanderingTableTheme(darkTheme = false) {
                 SupportContent(state) { events.add(it) }
             }
         }
@@ -75,6 +77,37 @@ class SupportScreenTest {
     }
 
     @Test
+    fun russianDarkDocumentUsesDarkPaletteAndDialsClubNumber() {
+        checkVariant("ru-dark", true, "Чем можем помочь?", "Позвонить в клуб")
+    }
+
+    @Test
+    fun englishLightDocumentUsesLightPaletteAndDialsClubNumber() {
+        checkVariant("en-light", false, "How can we help?", "Call the club")
+    }
+
+    private fun checkVariant(variant: String, dark: Boolean, heading: String, button: String) {
+        val state = serverPage(variant)
+        val events = mutableListOf<SupportEvent>()
+        compose.setContent {
+            WanderingTableTheme(darkTheme = dark) {
+                SupportContent(state) { events.add(it) }
+            }
+        }
+        val title = compose.onNodeWithText(heading)
+            .performScrollTo().assertIsDisplayed().captureToImage().asAndroidBitmap()
+        val pixels = IntArray(title.width * title.height)
+        title.getPixels(pixels, 0, title.width, 0, 0, title.width, title.height)
+        val ink = if (dark) 0xFFF5F2FF.toInt() else 0xFF1B1830.toInt()
+        assertTrue("Heading color in $variant", pixels.any { it == ink })
+        compose.onNodeWithText(button)
+            .performScrollTo().assertIsDisplayed().assertHasClickAction().performClick()
+        compose.runOnIdle {
+            assertEquals(listOf(SupportEvent.OnCallClick("+12025550142")), events)
+        }
+    }
+
+    @Test
     fun callButtonRemainsReachableOnShortScreens() {
         val state = serverPage("en")
         compose.setContent {
@@ -89,6 +122,44 @@ class SupportScreenTest {
     }
 
     @Test
+    fun sameHostSwitchesVariantsAndCanDisableActions() {
+        val russian = serverPage("ru").document
+        val english = serverPage("en").document
+        val dark = mutableStateOf(false)
+        val enabled = mutableStateOf(true)
+        val calls = mutableListOf<String>()
+        compose.setContent {
+            WanderingTableTheme(darkTheme = dark.value) {
+                RemoteUiPlayer(
+                    document = if (dark.value) english else russian,
+                    onDial = if (enabled.value) ({ number -> calls.add(number) }) else null,
+                )
+            }
+        }
+        compose.onNodeWithText("Чем можем помочь?").assertIsDisplayed()
+        compose.runOnIdle { dark.value = true }
+        compose.onNodeWithText("Чем можем помочь?").assertDoesNotExist()
+        compose.onNodeWithText("How can we help?").assertIsDisplayed()
+        compose.onNodeWithText("Call the club").performClick()
+        compose.runOnIdle { enabled.value = false }
+        compose.onNodeWithText("Call the club").performClick()
+        compose.runOnIdle { assertEquals(listOf("+12025550142"), calls) }
+    }
+
+    @Test
+    fun cachedDocumentOffersRetryWithoutHidingThePage() {
+        val events = mutableListOf<SupportEvent>()
+        val state = serverPage("en").copy(refreshFailed = true)
+        compose.setContent {
+            WanderingTableTheme { SupportContent(state) { events.add(it) } }
+        }
+        compose.onNodeWithText(context.getString(R.string.support_cached)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.main_action_retry)).performClick()
+        compose.onNodeWithText("How can we help?").performScrollTo().assertIsDisplayed()
+        compose.runOnIdle { assertEquals(listOf(SupportEvent.OnRetryClick), events) }
+    }
+
+    @Test
     fun opensPhoneAppWithoutPlacingACallAndHandlesMissingDialer() {
         var request: Intent? = null
         val phone = object : ContextWrapper(context) {
@@ -97,6 +168,9 @@ class SupportScreenTest {
             }
         }
         val number = "+12025550142"
+        assertFalse(phone.openDialer("tel:$number"))
+        assertFalse(phone.openDialer("*123#"))
+        assertEquals(null, request)
         assertTrue(phone.openDialer(number))
         assertEquals(Intent.ACTION_DIAL, request?.action)
         assertEquals("tel", request?.data?.scheme)

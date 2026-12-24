@@ -327,6 +327,7 @@
     </plurals>
 
     <string name="support_title">Помощь и поддержка</string>
+    <string name="support_cached">Не удалось обновить страницу. Показана сохранённая версия.</string>
     <string name="support_load_error">Не удалось загрузить раздел поддержки</string>
     <string name="support_invalid_document">Эта версия приложения не может отобразить страницу поддержки.</string>
     <string name="support_no_dialer">Не удалось открыть приложение для звонков. Номер клуба — %1$s</string>

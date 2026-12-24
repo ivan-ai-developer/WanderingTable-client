@@ -20,7 +20,6 @@ import ru.gohasoft.wanderingtable.data.main.remote.api.ClubTablesApi
 import ru.gohasoft.wanderingtable.data.main.remote.api.EventsApi
 import ru.gohasoft.wanderingtable.data.main.remote.api.GamesApi
 import ru.gohasoft.wanderingtable.data.main.remote.api.NotesApi
-import ru.gohasoft.wanderingtable.data.main.remote.api.SupportApi
 import ru.gohasoft.wanderingtable.data.main.remote.api.UsersApi
 
 @Module
@@ -49,11 +48,6 @@ internal object MainStorageModule {
 
     @Provides
     @Singleton
-    fun provideSupportApi(@AuthenticatedClient retrofit: Retrofit): SupportApi =
-        retrofit.create(SupportApi::class.java)
-
-    @Provides
-    @Singleton
     fun provideUsersApi(@AuthenticatedClient retrofit: Retrofit): UsersApi =
         retrofit.create(UsersApi::class.java)
 
@@ -65,6 +59,7 @@ internal object MainStorageModule {
     @Singleton
     fun provideMainDatabase(@ApplicationContext context: Context): MainDatabase =
         Room.databaseBuilder(context, MainDatabase::class.java, MainDatabase.NAME)
+            .addMigrations(MainDatabase.MIGRATION_4_5)
             .fallbackToDestructiveMigration(dropAllTables = true)
             .build()
 

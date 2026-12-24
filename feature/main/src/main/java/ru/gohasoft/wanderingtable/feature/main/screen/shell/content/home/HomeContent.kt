@@ -26,14 +26,12 @@ import ru.gohasoft.wanderingtable.core.presentation.utils.resource.getText
 import ru.gohasoft.wanderingtable.core.presentation.viewmodel.MviContent
 import ru.gohasoft.wanderingtable.core.uikit.components.appbar.BrandedTopBar
 import ru.gohasoft.wanderingtable.core.uikit.components.card.HeroCard
-import ru.gohasoft.wanderingtable.core.uikit.components.card.NewsCard
 import ru.gohasoft.wanderingtable.core.uikit.components.section.SectionHeader
 import ru.gohasoft.wanderingtable.core.uikit.components.state.LoadingState
 import ru.gohasoft.wanderingtable.core.uikit.components.state.MessageState
 import ru.gohasoft.wanderingtable.core.uikit.theme.WanderingTableSpacing
 import ru.gohasoft.wanderingtable.core.uikit.theme.WanderingTableTheme
 import ru.gohasoft.wanderingtable.feature.main.R
-import ru.gohasoft.wanderingtable.feature.main.components.NewsImage
 import ru.gohasoft.wanderingtable.feature.main.model.NewsItemUi
 
 /**
@@ -154,14 +152,7 @@ private fun HomeFeed(
             }
         } else {
             items(items = state.visibleNews, key = NewsItemUi::id) { item ->
-                NewsCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    title = item.title,
-                    excerpt = item.excerpt,
-                    date = item.dateLabel,
-                    cover = { NewsImage(source = item.imageUrl, thumbnail = true) },
-                    onClick = { onEvent(HomeEvent.OnNewsClick(item.id)) },
-                )
+                FeedNewsCard(item = item, cards = state.cards, onEvent = onEvent)
             }
         }
 

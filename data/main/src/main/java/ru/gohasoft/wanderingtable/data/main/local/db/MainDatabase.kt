@@ -3,6 +3,8 @@ package ru.gohasoft.wanderingtable.data.main.local.db
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import ru.gohasoft.wanderingtable.data.main.local.db.dao.GameDao
 import ru.gohasoft.wanderingtable.data.main.local.db.dao.GameEventDao
 import ru.gohasoft.wanderingtable.data.main.local.db.dao.NewsDao
@@ -31,7 +33,7 @@ import ru.gohasoft.wanderingtable.data.main.local.dbo.NewsItemDbo
         NewsItemDbo::class,
         CachedProfileDbo::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)
@@ -49,5 +51,11 @@ internal abstract class MainDatabase : RoomDatabase() {
 
     companion object {
         const val NAME = "main.db"
+
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE news ADD COLUMN cardDocumentId TEXT")
+            }
+        }
     }
 }

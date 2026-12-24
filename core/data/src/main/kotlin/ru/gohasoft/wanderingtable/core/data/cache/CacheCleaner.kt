@@ -6,10 +6,9 @@ package ru.gohasoft.wanderingtable.core.data.cache
  * Logging out clears every registered cleaner, so the next account on the device cannot open on
  * the previous one's data — and no screen has to remember to ask for it.
  *
- * A seam rather than a repository call: the stores live in feature data modules, and the
- * implementation of `AuthRepository` cannot depend on them. Each module binds its local data
- * source `@IntoSet`, the same way `:data:auth` fulfils `:core:network`'s token hooks; a build with
- * none of them gets an empty set.
+ * Feature data modules and shared caches such as `:core:remote-compose` each bind their own
+ * local data source `@IntoSet`. This keeps `:data:auth` independent of the stores it clears.
+ * A build without any registered caches gets an empty set.
  *
  * It lives here and not in `:core:domain` because nothing above the data layer calls it: a
  * ViewModel never needs to ask for this, and one that did would be a sign the wipe had been left
