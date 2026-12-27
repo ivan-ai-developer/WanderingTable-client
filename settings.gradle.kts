@@ -24,8 +24,24 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "WanderingTable"
+
+// PowerShell can pass -Pfile=SummerTournament.kt to the Windows wrapper as two
+// arguments, -Pfile=SummerTournament and .kt. Only repair that specific invocation.
+gradle.startParameter.apply {
+    val file = projectProperties["file"]
+    if (taskNames == listOf("publishNews", ".kt") && !file.isNullOrBlank() && !file.endsWith(".kt")) {
+        setTaskNames(listOf("publishNews"))
+    }
+}
+
 include(
     ":app",
+    ":remote-ui:authoring",
+    ":remote-ui:content",
+    ":remote-ui:publisher",
+    ":remote-ui:desktop",
+    ":remote-ui:registry",
+    ":remote-ui:prototype",
     ":core:domain",
     ":core:presentation",
     ":core:remote-compose",

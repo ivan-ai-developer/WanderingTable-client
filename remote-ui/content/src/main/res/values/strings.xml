@@ -1,0 +1,13 @@
+<resources>
+    <string name="saturday_title">Saturday at the club</string>
+    <string name="saturday_excerpt">Bring a friend and learn a new board game together.</string>
+    <string name="club_logo">Wandering Table club logo</string>
+    <string name="summer_title">Summer tournament</string>
+    <string name="summer_content">Join us on Saturday for three rounds of chess. Sign up at the club before the first round.</string>
+    <string name="summer_caption">Warhammer 40k · Saturday · 3 rounds</string>
+    <string name="summer_trophy">Tournament trophy</string>
+    <string name="support_image">A game die wearing a headset</string>
+    <string name="support_heading">How can we help?</string>
+    <string name="support_description">Having trouble joining a game or posting a request? Call the club and we’ll help you get started.\n\nDemo number — %1$s</string>
+    <string name="support_call">Call the club</string>
+</resources>
