@@ -13,4 +13,5 @@ internal data class NewsItemUi(
     val byline: TextResource,
     val imageUrl: String? = null,
     val cardDocumentId: String? = null,
+    val detailDocumentId: String? = null,
 )

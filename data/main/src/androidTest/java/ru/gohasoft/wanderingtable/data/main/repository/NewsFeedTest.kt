@@ -52,7 +52,7 @@ class NewsFeedTest {
     fun migratingVersionFourPreservesNativePostsAndAddsAnOptionalCardId() = runBlocking {
         val name = "test-news-${UUID.randomUUID()}.db"
         fun open() = Room.databaseBuilder(context, MainDatabase::class.java, name)
-            .addMigrations(MainDatabase.MIGRATION_4_5)
+            .addMigrations(MainDatabase.MIGRATION_4_5, MainDatabase.MIGRATION_5_6)
             .build()
         try {
             val original = open()
@@ -78,7 +78,9 @@ class NewsFeedTest {
                 assertEquals("old", row.id)
                 assertEquals("cover", row.imageUrl)
                 assertNull(row.cardDocumentId)
-                migrated.newsDao().upsert(row.copy(cardDocumentId = "club-card"))
+                assertNull(row.detailDocumentId)
+                migrated.newsDao().upsert(row.copy(cardDocumentId = "club-card", detailDocumentId = "story"))
+                assertEquals("story", migrated.newsDao().observeNews().first().single().detailDocumentId)
                 assertEquals("club-card", migrated.newsDao().observeNews().first().single().cardDocumentId)
             } finally {
                 migrated.close()

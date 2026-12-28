@@ -104,7 +104,7 @@ tasks.register<Test>("exportSupport") {
 }
 
 tasks.register<Test>("publishSupport") {
-    description = "Publish the support screen with the phone configured on the selected server."
+    description = "Publish the support screen with SUPPORT_PHONE from Support.kt."
     configureDocument("PublishSupport")
     configurePublication()
 }

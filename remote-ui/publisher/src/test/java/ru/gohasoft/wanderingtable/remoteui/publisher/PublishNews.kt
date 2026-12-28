@@ -26,9 +26,11 @@ class PublishNews {
         val selected = NewsCatalog(newsRegistry).select(path, root)
         val publication = NewsPublication(requireNotNull(System.getProperty("news.server")))
         val variants = prepareNews(RuntimeEnvironment.getApplication(), selected)
-        val target = "${publication.server}  cardDocumentId=${selected.id}"
+        val target = "${publication.server}  cardDocumentId=${selected.id}" +
+            selected.detailId?.let { "  detailDocumentId=$it" }.orEmpty()
         println("${selected.path} → $target")
-        println("Четыре варианта проверены. Введите почту и пароль в окне «Публикация Remote UI».")
+        val count = variants.hashes.size + (variants.detail?.hashes?.size ?: 0)
+        println("Проверено вариантов: $count. Введите почту и пароль в окне «Публикация Remote UI».")
         val credentials = DialogProcess.login(publication.server.toString(), selected.id)
             ?: return@runBlocking println("Публикация отменена до входа")
         val result = publication.withSession(credentials, variants::publish)

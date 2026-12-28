@@ -102,6 +102,7 @@ internal fun NewsItem.toNewsItemDbo(position: Int): NewsItemDbo = NewsItemDbo(
     position = position,
     imageUrl = imageUrl,
     cardDocumentId = cardDocumentId,
+    detailDocumentId = detailDocumentId,
 )
 
 internal fun List<NewsItemDbo>.toNewsItemsFromCache(): List<NewsItem> = map(NewsItemDbo::toNewsItem)
@@ -114,6 +115,7 @@ internal fun NewsItemDbo.toNewsItem(): NewsItem = NewsItem(
     ownerId = ownerId,
     imageUrl = imageUrl,
     cardDocumentId = cardDocumentId,
+    detailDocumentId = detailDocumentId,
 )
 
 internal fun UserProfile.toCachedProfileDbo(): CachedProfileDbo = CachedProfileDbo(

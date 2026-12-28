@@ -1,0 +1,4 @@
+<resources>
+    <string name="remote_no_dialer">No phone app available. Number: %1$s</string>
+    <string name="remote_no_browser">No app can open this link.</string>
+</resources>

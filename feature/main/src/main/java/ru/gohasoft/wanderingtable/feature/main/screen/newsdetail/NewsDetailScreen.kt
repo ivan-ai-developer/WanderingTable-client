@@ -1,5 +1,15 @@
 package ru.gohasoft.wanderingtable.feature.main.screen.newsdetail
 
+import ru.gohasoft.wanderingtable.core.domain.model.remoteui.RemoteUiVariant
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.platform.LocalConfiguration
+import ru.gohasoft.wanderingtable.core.remotecompose.RemoteDocument
+import ru.gohasoft.wanderingtable.core.remotecompose.RemoteUiPlayer
+import ru.gohasoft.wanderingtable.core.remotecompose.rememberRemoteActionHandler
+
 import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -95,13 +105,25 @@ internal fun NewsDetailContent(
                 onActionClick = { onEvent(NewsDetailEvent.OnRetryClick) },
             )
 
-            else -> NewsDetailBody(news)
+            else -> {
+                val id = news.detailDocumentId
+                val variant = if (id.isNullOrBlank() || id == RemoteUiVariant.SUPPORT) null else {
+                    RemoteUiVariant(id, LocalConfiguration.current.locales[0].toLanguageTag(), isSystemInDarkTheme())
+                }
+                LaunchedEffect(variant) { variant?.let { onEvent(NewsDetailEvent.OnVariant(it)) } }
+                val document = state.source?.takeIf { variant != null && state.variant == variant }?.let { source ->
+                    key(source) {
+                        produceState<RemoteDocument?>(null, source) { value = source.newDocument() }.value
+                    }
+                }
+                NewsDetailBody(news, document)
+            }
         }
     }
 }
 
 @Composable
-private fun NewsDetailBody(news: NewsItemUi) {
+private fun NewsDetailBody(news: NewsItemUi, document: RemoteDocument?) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -109,6 +131,14 @@ private fun NewsDetailBody(news: NewsItemUi) {
             .padding(WanderingTableSpacing.m),
         verticalArrangement = Arrangement.spacedBy(WanderingTableSpacing.m),
     ) {
+        if (document != null) {
+            RemoteUiPlayer(
+                document = document,
+                modifier = Modifier.fillMaxWidth(),
+                actionHandler = rememberRemoteActionHandler(),
+            )
+            return@Column
+        }
         NewsImage(source = news.imageUrl)
         Text(
             modifier = Modifier.fillMaxWidth(),

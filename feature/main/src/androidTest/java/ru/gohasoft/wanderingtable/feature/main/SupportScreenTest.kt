@@ -27,12 +27,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import ru.gohasoft.wanderingtable.core.remotecompose.RemoteDocument
+import ru.gohasoft.wanderingtable.core.domain.model.remoteui.RemoteAction
+import ru.gohasoft.wanderingtable.core.remotecompose.RemoteActionHandler
 import ru.gohasoft.wanderingtable.core.remotecompose.RemoteUiPlayer
 import ru.gohasoft.wanderingtable.core.uikit.theme.WanderingTableTheme
 import ru.gohasoft.wanderingtable.feature.main.screen.support.SupportContent
 import ru.gohasoft.wanderingtable.feature.main.screen.support.SupportEvent
 import ru.gohasoft.wanderingtable.feature.main.screen.support.SupportState
-import ru.gohasoft.wanderingtable.feature.main.screen.support.openDialer
+import ru.gohasoft.wanderingtable.core.remotecompose.openRemoteAction
 
 class SupportScreenTest {
     @get:Rule val compose = createComposeRule()
@@ -132,7 +134,7 @@ class SupportScreenTest {
             WanderingTableTheme(darkTheme = dark.value) {
                 RemoteUiPlayer(
                     document = if (dark.value) english else russian,
-                    onDial = if (enabled.value) ({ number -> calls.add(number) }) else null,
+                    actionHandler = if (enabled.value) RemoteActionHandler { calls.add(it.metadata) } else null,
                 )
             }
         }
@@ -168,18 +170,23 @@ class SupportScreenTest {
             }
         }
         val number = "+12025550142"
-        assertFalse(phone.openDialer("tel:$number"))
-        assertFalse(phone.openDialer("*123#"))
         assertEquals(null, request)
-        assertTrue(phone.openDialer(number))
+        assertTrue(phone.openRemoteAction(RemoteAction.Dial(number)))
         assertEquals(Intent.ACTION_DIAL, request?.action)
         assertEquals("tel", request?.data?.scheme)
         assertEquals(number, request?.data?.schemeSpecificPart)
 
+        val link = RemoteAction.OpenUrl("https://example.org/news?id=1")
+        assertTrue(phone.openRemoteAction(link))
+        assertEquals(Intent.ACTION_VIEW, request?.action)
+        assertEquals(link.url, request?.dataString)
+        assertTrue(request?.hasCategory(Intent.CATEGORY_BROWSABLE) == true)
+
         val tablet = object : ContextWrapper(context) {
             override fun startActivity(intent: Intent) = throw ActivityNotFoundException()
         }
-        assertFalse(tablet.openDialer(number))
+        assertFalse(tablet.openRemoteAction(RemoteAction.Dial(number)))
+        assertFalse(tablet.openRemoteAction(link))
     }
 
 }

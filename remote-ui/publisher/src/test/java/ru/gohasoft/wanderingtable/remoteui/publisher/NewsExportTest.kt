@@ -153,6 +153,15 @@ class NewsExportTest {
             }
 
             val variants = listOf("ru-light", "ru-dark", "en-light", "en-dark").associateWith { variant ->
+                val detail = output.resolve("detail-$variant.rc")
+                if (file == "SummerTournament.kt") {
+                    assertEquals("${selected.id}-detail", metadata.getString("detailDocumentId"))
+                    assertTrue(metadata.getJSONObject("detailVariants").has(variant))
+                    assertNotNull(variant, RemoteDocument.decode(detail.readBytes()))
+                } else {
+                    assertFalse(detail.exists())
+                    assertFalse(metadata.has("detailDocumentId"))
+                }
                 val bytes = output.resolve("card-$variant.rc").readBytes()
                 assertNotNull(variant, RemoteDocument.decode(bytes))
                 bytes

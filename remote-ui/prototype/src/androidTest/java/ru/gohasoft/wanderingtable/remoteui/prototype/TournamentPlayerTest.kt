@@ -3,6 +3,19 @@ package ru.gohasoft.wanderingtable.remoteui.prototype
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.remote.creation.compose.layout.RemoteText
+import androidx.compose.remote.creation.compose.modifier.RemoteModifier
+import androidx.compose.remote.creation.compose.modifier.clickable
+import androidx.compose.remote.creation.compose.state.rs
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import org.junit.Assert.assertEquals
+import ru.gohasoft.wanderingtable.core.domain.model.remoteui.RemoteAction
+import ru.gohasoft.wanderingtable.remoteui.authoring.captureNewsDetail
+import ru.gohasoft.wanderingtable.remoteui.authoring.captureScreen
+import ru.gohasoft.wanderingtable.remoteui.authoring.openUrl
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
@@ -39,6 +52,32 @@ class TournamentPlayerTest {
     @Test fun englishDark() = verify("en", dark = true)
     @Test fun russianLight() = verify("ru", dark = false)
     @Test fun russianDark() = verify("ru", dark = true)
+
+    @Test
+    fun detailAndLinkDispatchTypedActionsWithoutLaunchingExternalApps() {
+        val app = InstrumentationRegistry.getInstrumentation().targetContext
+        val link = "https://example.org/tournament"
+        val detail = runBlocking { captureNewsDetail(app, summerTournament, dark = false) }
+        val url = runBlocking {
+            captureScreen(app, dark = false) {
+                RemoteText(text = link.rs, modifier = RemoteModifier.clickable(openUrl(link)))
+            }
+        }
+        val current = mutableStateOf(requireNotNull(RemoteDocument.decode(detail)))
+        val actions = mutableListOf<RemoteAction>()
+        compose.setContent {
+            Box(Modifier.width(320.dp).verticalScroll(rememberScrollState())) {
+                RemoteUiPlayer(current.value, actionHandler = { actions.add(it) })
+            }
+        }
+        compose.onNodeWithText(app.getString(R.string.summer_call)).performScrollTo().performClick()
+        compose.runOnIdle {
+            assertEquals(listOf(RemoteAction.Dial("+79108202600")), actions)
+            current.value = requireNotNull(RemoteDocument.decode(url))
+        }
+        compose.onNodeWithText(link).performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(RemoteAction.OpenUrl(link), actions.single { it is RemoteAction.OpenUrl }) }
+    }
 
     private fun verify(language: String, dark: Boolean) {
         val app = InstrumentationRegistry.getInstrumentation().targetContext

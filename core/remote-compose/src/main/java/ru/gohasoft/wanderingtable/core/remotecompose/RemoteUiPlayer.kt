@@ -15,9 +15,9 @@ import androidx.compose.ui.Modifier
 fun RemoteUiPlayer(
     document: RemoteDocument,
     modifier: Modifier = Modifier,
-    onDial: ((String) -> Unit)? = null,
+    actionHandler: RemoteActionHandler? = null,
 ) {
-    val handler = rememberUpdatedState(onDial)
+    val handler = rememberUpdatedState(actionHandler)
     key(document) {
         RemoteComposePlayerFlags.isEmbeddedPlayerEnabled = true
         RcPlayer(
@@ -27,13 +27,4 @@ fun RemoteUiPlayer(
             onAction = { id, metadata -> dispatchRemoteAction(id, metadata, handler.value) },
         )
     }
-}
-
-private const val DIAL = 1
-private val internationalNumber = Regex("""\+[1-9][0-9]{6,14}""")
-
-fun isRemoteDialNumber(number: String): Boolean = internationalNumber.matches(number)
-
-internal fun dispatchRemoteAction(id: Int, metadata: String?, onDial: ((String) -> Unit)?) {
-    if (id == DIAL && metadata != null && isRemoteDialNumber(metadata)) onDial?.invoke(metadata)
 }

@@ -27,6 +27,7 @@ data class News(
     @param:DrawableRes val cover: Int? = null,
     val nativeLanguage: NewsLanguage = NewsLanguage.EN,
     val cardDocumentId: String? = null,
+    val detail: (@Composable @RemoteComposable (CardResources) -> Unit)? = null,
     val card: @Composable @RemoteComposable (CardResources) -> Unit,
 )
 

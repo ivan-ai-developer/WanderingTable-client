@@ -16,6 +16,7 @@ internal class PreparedVariants(
     id: String,
     documents: Map<String, ByteArray>,
     val native: NativeNews,
+    val detail: RemoteVariants? = null,
 ) : RemoteVariants(source, id, "COMPONENT", documents) {
     data class Publication(val newsId: String, val revision: String, val changed: Boolean)
 
@@ -26,6 +27,15 @@ internal class PreparedVariants(
         val payload = JSONObject()
             .put("binary", JSONObject().put("formatVersion", FORMAT).put("variants", JSONObject(hashes)))
             .put("title", native.title).put("content", native.content)
+        if (detail != null) {
+            val url = server.newBuilder().addPathSegment("remote-ui").addPathSegment(detail.id).build()
+            val detailTag = detail.stage(client, url)
+            payload.put("detail", JSONObject()
+                .put("id", detail.id).put("tag", detailTag)
+                .put("binary", JSONObject().put("formatVersion", FORMAT).put("variants", JSONObject(detail.hashes))))
+        } else {
+            payload.put("removeDetail", true)
+        }
         native.jpeg?.let { payload.put("imageBase64", Base64.getEncoder().encodeToString(it)) }
         val request = Request.Builder().url(base.newBuilder().addPathSegment("publish-news").build())
             .header("If-Match", tag)

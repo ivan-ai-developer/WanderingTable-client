@@ -25,13 +25,19 @@ import ru.gohasoft.wanderingtable.data.main.remote.dto.UpsertNoteRequestDto
 
 class NewsPaginationTest {
     @Test
-    fun `optional component id survives serialization and caching alongside native news`() {
+    fun `independent component ids survive serialization and caching alongside native news`() {
         val legacy = """{"id":"n","title":"Native","content":"Body","createdAt":"2026-12-24T11:00:00Z","ownerId":"me"}"""
-        val linked = legacy.dropLast(1) + ""","cardDocumentId":"club-card"}"""
-        val rows = listOf(legacy, linked.replace("\"club-card\"", "null"), linked)
+        val linked = legacy.dropLast(1) + ""","cardDocumentId":"club-card","detailDocumentId":"story"}"""
+        val rows = listOf(
+            legacy,
+            linked.replace("\"club-card\"", "null"),
+            linked.replace("\"story\"", "null"),
+            linked,
+        )
             .map { Json.decodeFromString<NoteDto>(it) }
             .toNewsItems().toNewsItemDbos().toNewsItemsFromCache()
-        assertThat(rows.map { it.cardDocumentId }).containsExactly(null, null, "club-card")
+        assertThat(rows.map { it.detailDocumentId }).containsExactly(null, "story", null, "story")
+        assertThat(rows.map { it.cardDocumentId }).containsExactly(null, null, "club-card", "club-card")
         assertThat(rows.last().title).isEqualTo("Native")
         assertThat(rows.last().content).isEqualTo("Body")
     }

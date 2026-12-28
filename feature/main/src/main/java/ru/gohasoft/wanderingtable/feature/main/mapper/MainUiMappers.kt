@@ -59,6 +59,7 @@ internal fun NewsItem.toNewsItemUi(currentUserId: String?): NewsItemUi = NewsIte
     excerpt = content.take(NEWS_EXCERPT_LENGTH),
     imageUrl = imageUrl,
     cardDocumentId = cardDocumentId,
+    detailDocumentId = detailDocumentId,
     content = content,
     dateLabel = createdAt.toShortDateLabel(),
     byline = if (ownerId == currentUserId) {

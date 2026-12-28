@@ -47,8 +47,8 @@ class NewsPublicationTest {
         "binary", JSONObject().put("formatVersion", "1.1.0").put("variants", JSONObject(hashes))
     )
 
-    private fun metadata(version: Int, draft: JSONObject, active: JSONObject? = null, changed: Boolean? = null) {
-        val data = JSONObject().put("id", variants.id).put("kind", "COMPONENT")
+    private fun metadata(version: Int, draft: JSONObject, active: JSONObject? = null, changed: Boolean? = null, id: String = variants.id) {
+        val data = JSONObject().put("id", id).put("kind", "COMPONENT")
             .put("draft", draft).put("active", active)
         if (active != null) data.put("activeRevision", "r-$version")
         val body = if (changed == null) data else JSONObject().put("document", data)
@@ -63,6 +63,32 @@ class NewsPublicationTest {
         assertTrue(message.contains(fragment))
         assertTrue(listOf(secret, access, refresh).none(message::contains))
         assertTrue(credentials.password.all { it == '\u0000' })
+    }
+
+    @Test fun publishBothDocumentsWithOneCommit() {
+        val selected = NewsCatalog(newsRegistry).select("SummerTournament.kt", File(".").absoluteFile)
+        val pair = runBlocking { prepareNews(RuntimeEnvironment.getApplication(), selected) }
+        val detail = requireNotNull(pair.detail)
+        val cardIndex = index(pair.hashes)
+        login()
+        metadata(3, cardIndex, cardIndex, id = pair.id)
+        metadata(1, JSONObject(), id = detail.id)
+        metadata(2, index(detail.hashes), id = detail.id)
+        metadata(4, cardIndex, cardIndex, changed = true, id = pair.id)
+        logout()
+        assertTrue(publisher.withSession(credentials, pair::publish).changed)
+        server.takeRequest()
+        assertEquals("/club/remote-ui/${pair.id}/draft", server.takeRequest().path)
+        assertEquals("/club/remote-ui/${detail.id}/draft", server.takeRequest().path)
+        assertEquals("/club/remote-ui/${detail.id}/variants", server.takeRequest().path)
+        val request = server.takeRequest()
+        assertEquals("/club/remote-ui/${pair.id}/publish-news", request.path)
+        assertEquals("\"draft-3\"", request.getHeader("If-Match"))
+        val body = JSONObject(request.body.readUtf8()).getJSONObject("detail")
+        assertEquals(detail.id, body.getString("id"))
+        assertEquals("\"draft-2\"", body.getString("tag"))
+        val hashes = body.getJSONObject("binary").getJSONObject("variants")
+        detail.hashes.forEach { (key, hash) -> assertEquals(hash, hashes.getString(key)) }
     }
 
     @Test fun loginCreateUploadPublishAndLogoutUseTheSameServer() {

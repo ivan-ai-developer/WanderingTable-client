@@ -3,7 +3,9 @@ package ru.gohasoft.wanderingtable.remoteui.publisher
 import java.io.File
 import ru.gohasoft.wanderingtable.remoteui.authoring.News
 
-internal data class SelectedNews(val path: String, val id: String, val news: News)
+internal data class SelectedNews(val path: String, val id: String, val news: News) {
+    val detailId: String? = news.detail?.let { "$id-detail" }
+}
 
 internal class NewsCatalog(private val sources: Map<String, News>) {
     fun select(file: String, root: File): SelectedNews {
@@ -30,7 +32,13 @@ internal class NewsCatalog(private val sources: Map<String, News>) {
             require(other == null) {
                 "Одинаковый cardDocumentId «$id» у $other и $source. Задайте разные ID явно"
             }
-            SelectedNews(source, id, news)
+            SelectedNews(source, id, news).also { selected ->
+                selected.detailId?.let { detailId ->
+                    require(detailId.matches(serverId) && byId.put(detailId, source) == null) {
+                        "$source — недопустимый или занятый detailDocumentId «$detailId»"
+                    }
+                }
+            }
         }
         return entries.single { it.path == matches.single() }
     }

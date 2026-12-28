@@ -11,4 +11,5 @@ data class NewsItem(
     val ownerId: String,
     val imageUrl: String? = null,
     val cardDocumentId: String? = null,
+    val detailDocumentId: String? = null,
 )

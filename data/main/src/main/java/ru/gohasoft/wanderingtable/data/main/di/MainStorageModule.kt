@@ -59,7 +59,7 @@ internal object MainStorageModule {
     @Singleton
     fun provideMainDatabase(@ApplicationContext context: Context): MainDatabase =
         Room.databaseBuilder(context, MainDatabase::class.java, MainDatabase.NAME)
-            .addMigrations(MainDatabase.MIGRATION_4_5)
+            .addMigrations(MainDatabase.MIGRATION_4_5, MainDatabase.MIGRATION_5_6)
             .fallbackToDestructiveMigration(dropAllTables = true)
             .build()
 

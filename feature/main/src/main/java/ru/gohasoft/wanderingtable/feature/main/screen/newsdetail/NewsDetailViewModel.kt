@@ -1,5 +1,9 @@
 package ru.gohasoft.wanderingtable.feature.main.screen.newsdetail
 
+import ru.gohasoft.wanderingtable.core.domain.model.remoteui.RemoteUiVariant
+import ru.gohasoft.wanderingtable.core.remotecompose.RemoteDocumentSource
+import ru.gohasoft.wanderingtable.core.domain.repository.RemoteUiRepository
+
 import androidx.lifecycle.viewModelScope
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -31,6 +35,7 @@ internal class NewsDetailViewModel @AssistedInject constructor(
     @Assisted private val screen: NewsDetailScreen,
     private val router: Router,
     private val authRepository: AuthRepository,
+    private val remoteUi: RemoteUiRepository,
     private val newsRepository: NewsRepository,
 ) : MviViewModel<NewsDetailState, NewsDetailEvent, Unit>() {
 
@@ -51,7 +56,9 @@ internal class NewsDetailViewModel @AssistedInject constructor(
 
     override fun onEvent(event: NewsDetailEvent) {
         when (event) {
+            is NewsDetailEvent.OnVariant -> if (event.variant != state.value.variant) loadDocument(event.variant)
             NewsDetailEvent.OnResume -> {
+                if (hasResumed) state.value.variant?.let(::loadDocument)
                 if (hasResumed && !_state.value.isLoading) load()
                 hasResumed = true
             }
@@ -60,6 +67,21 @@ internal class NewsDetailViewModel @AssistedInject constructor(
                 router.execute(Forward(CreateNewsScreen(newsId = screen.newsId)))
             }
             OnRetryClick -> load()
+        }
+    }
+
+    private var documentJob: Job? = null
+
+    private fun loadDocument(variant: RemoteUiVariant) {
+        if (variant.id != state.value.news?.detailDocumentId || variant.id == RemoteUiVariant.SUPPORT) return
+        documentJob?.cancel()
+        _state.update { it.copy(variant = variant, source = it.source.takeIf { _ -> it.variant == variant }) }
+        documentJob = viewModelScope.launch {
+            remoteUi.getDocument(variant, RemoteDocumentSource.Companion::decode).collect { result ->
+                _state.update { current ->
+                    if (current.variant != variant || !result.isSuccess) current else current.copy(source = result.data)
+                }
+            }
         }
     }
 
@@ -81,7 +103,14 @@ internal class NewsDetailViewModel @AssistedInject constructor(
                         (user.id == news.ownerId || Role.CLUB_MANAGER in user.roles),
                     error = if (news == null && result is Result.Error) result.error.toLoadError() else null,
                 )
-            }.collect { detail -> _state.update { detail } }
+            }.collect { detail ->
+                if (detail.news?.detailDocumentId != state.value.variant?.id) documentJob?.cancel()
+                _state.update {
+                    if (detail.news?.detailDocumentId == it.variant?.id) {
+                        detail.copy(variant = it.variant, source = it.source)
+                    } else detail
+                }
+            }
         }
     }
 }

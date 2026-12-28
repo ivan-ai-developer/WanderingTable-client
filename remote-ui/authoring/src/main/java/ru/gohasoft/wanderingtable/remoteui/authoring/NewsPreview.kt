@@ -27,6 +27,11 @@ import ru.gohasoft.wanderingtable.core.uikit.theme.extendedColors
 annotation class NewsPreviews
 
 @Composable
+fun NewsDetailPreview(news: News) = DocumentPreview(news) { context, dark ->
+    captureNewsDetail(context, news, dark)
+}
+
+@Composable
 fun NewsPreview(news: News) = DocumentPreview(news, card = true) { context, dark ->
     captureNews(context, news, dark)
 }

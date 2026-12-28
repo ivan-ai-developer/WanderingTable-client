@@ -19,7 +19,7 @@ import ru.gohasoft.wanderingtable.core.presentation.utils.SnackbarScreenConfig
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource.StringResource
 import ru.gohasoft.wanderingtable.core.presentation.viewmodel.MviViewModel
 import ru.gohasoft.wanderingtable.core.remotecompose.RemoteDocument
-import ru.gohasoft.wanderingtable.core.remotecompose.isRemoteDialNumber
+import ru.gohasoft.wanderingtable.core.domain.model.remoteui.isRemoteDialNumber
 import ru.gohasoft.wanderingtable.feature.main.R
 import ru.gohasoft.wanderingtable.feature.main.mapper.toLoadError
 

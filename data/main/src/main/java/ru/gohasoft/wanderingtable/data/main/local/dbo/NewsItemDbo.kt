@@ -14,4 +14,5 @@ internal data class NewsItemDbo(
     val position: Int,
     val imageUrl: String? = null,
     val cardDocumentId: String? = null,
+    val detailDocumentId: String? = null,
 )

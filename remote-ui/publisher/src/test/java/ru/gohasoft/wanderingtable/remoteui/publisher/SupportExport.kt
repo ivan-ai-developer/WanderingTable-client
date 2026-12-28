@@ -14,22 +14,21 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import ru.gohasoft.wanderingtable.core.remotecompose.isRemoteDialNumber
-import ru.gohasoft.wanderingtable.remoteui.content.SUPPORT_PREVIEW_PHONE
+import ru.gohasoft.wanderingtable.core.domain.model.remoteui.isRemoteDialNumber
+import ru.gohasoft.wanderingtable.remoteui.content.SUPPORT_PHONE
 import ru.gohasoft.wanderingtable.remoteui.content.captureSupport
 import ru.gohasoft.wanderingtable.remoteui.desktop.DialogProcess
 import ru.gohasoft.wanderingtable.remoteui.desktop.NewsPublication
-import ru.gohasoft.wanderingtable.remoteui.desktop.PublicationFailure
 import ru.gohasoft.wanderingtable.remoteui.desktop.checkStatus
 
-internal class SupportVariants(documents: Map<String, ByteArray>) :
+internal class SupportVariants(documents: Map<String, ByteArray>, private val phone: String) :
     RemoteVariants("Support.kt", "support", "SCREEN", documents) {
 
     data class Result(val revision: String, val changed: Boolean)
 
     fun publish(client: OkHttpClient, base: HttpUrl, draft: RemoteDraft): Result {
         if (draft.info.hashes("active") == hashes) return Result(draft.info.revision(), false)
-        val tag = stage(client, base, draft)
+        val tag = stage(client, base, draft, supportPhone = phone)
         val request = Request.Builder().url(base.newBuilder().addPathSegment("publish").build())
             .header("If-Match", tag).post(ByteArray(0).toRequestBody()).build()
         return client.newCall(request).execute().use { response ->
@@ -47,15 +46,13 @@ internal suspend fun prepareSupport(context: Context, phone: String): SupportVar
     }
     return SupportVariants(captureVariants(context, "Support.kt", translations()) { local, dark, check ->
         captureSupport(local, dark, phone, check)
-    })
+    }, phone)
 }
 
 internal fun publishSupport(context: Context, client: OkHttpClient, server: HttpUrl): SupportVariants.Result {
     val base = server.newBuilder().addPathSegment("remote-ui").addPathSegment("support").build()
+    val prepared = runBlocking { prepareSupport(context, SUPPORT_PHONE) }
     val draft = loadDraft(client, base, "SCREEN")
-    val phone = draft.info.optString("supportPhone").takeIf { it.isNotBlank() && it != "null" }
-        ?: throw PublicationFailure("Сервер не предоставил номер клуба. Проверьте поддержку API 5.7")
-    val prepared = runBlocking { prepareSupport(context, phone) }
     return prepared.publish(client, base, draft)
 }
 
@@ -64,7 +61,7 @@ internal fun publishSupport(context: Context, client: OkHttpClient, server: Http
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ExportSupport {
     @Test fun export() = runBlocking {
-        val phone = System.getProperty("support.phone").orEmpty().ifBlank { SUPPORT_PREVIEW_PHONE }
+        val phone = System.getProperty("support.phone").orEmpty().ifBlank { SUPPORT_PHONE }
         val prepared = prepareSupport(RuntimeEnvironment.getApplication(), phone)
         val output = File(requireNotNull(System.getProperty("support.output"))).apply { mkdirs() }
         prepared.writeTo(output, "support")
@@ -84,6 +81,6 @@ class PublishSupport {
             publishSupport(RuntimeEnvironment.getApplication(), client, server)
         }
         val status = if (result.changed) "Экран поддержки опубликован" else "Изменений нет"
-        println("$status. ${publication.server}  id=support  revision=${result.revision}")
+        println("$status. ${publication.server}  id=support  phone=$SUPPORT_PHONE  revision=${result.revision}")
     }
 }

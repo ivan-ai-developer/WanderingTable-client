@@ -32,11 +32,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import ru.gohasoft.wanderingtable.core.remotecompose.RemoteDocument
+import ru.gohasoft.wanderingtable.remoteui.content.captureSupport
+import ru.gohasoft.wanderingtable.core.remotecompose.RemoteActionHandler
 import ru.gohasoft.wanderingtable.core.remotecompose.RemoteUiPlayer
 import ru.gohasoft.wanderingtable.core.uikit.theme.WanderingTableDarkColorScheme
 import ru.gohasoft.wanderingtable.core.uikit.theme.WanderingTableLightColorScheme
 import ru.gohasoft.wanderingtable.remoteui.content.R
-import ru.gohasoft.wanderingtable.remoteui.content.SUPPORT_PREVIEW_PHONE
+import ru.gohasoft.wanderingtable.remoteui.content.SUPPORT_PHONE
 
 /** Compare at the v1 reference scale, then exercise the host's own text scale and dial policy. */
 class SupportPlayerTest {
@@ -71,41 +73,46 @@ class SupportPlayerTest {
                     CompositionLocalProvider(LocalDensity provides density) {
                         RemoteUiPlayer(
                             document.value, Modifier.fillMaxWidth(),
-                            onDial = if (enabled.value) ({ number -> calls.add(number) }) else null,
+                            actionHandler = if (enabled.value) RemoteActionHandler { calls.add(it.metadata) } else null,
                         )
                     }
                 }
             }
         }
-        fun snapshot(): Bitmap {
+        val legacyPhone = "+1 202 555 0142"
+        fun snapshot(phone: String): Bitmap {
             compose.onNodeWithContentDescription(context.getString(R.string.support_image)).assertIsDisplayed()
             compose.onNodeWithText(context.getString(R.string.support_heading)).assertIsDisplayed()
-            compose.onNodeWithText(context.getString(R.string.support_description, SUPPORT_PREVIEW_PHONE))
+            compose.onNodeWithText(context.getString(R.string.support_description, phone))
                 .assertIsDisplayed()
             return compose.onNodeWithTag("support").captureToImage().asAndroidBitmap()
         }
-        fun render(scale: Float?): Bitmap {
-            val exported = read(path)
+        fun render(scale: Float?, legacy: Boolean = false): Bitmap {
+            val exported = if (legacy) {
+                val bytes = kotlinx.coroutines.runBlocking { captureSupport(context, dark, legacyPhone) }
+                requireNotNull(RemoteDocument.decode(bytes))
+            } else read(path)
             compose.runOnIdle {
                 fontScale.value = scale
                 document.value = exported
             }
-            return snapshot()
+            return snapshot(if (legacy) legacyPhone else SUPPORT_PHONE)
         }
         // v1 stores fixed sizes. Remote Compose emits expressions using the player's font scale.
-        val before = snapshot()
-        val after = render(1f)
+        val before = snapshot(legacyPhone)
+        val after = render(1f, legacy = true)
+        val normal = render(1f)
         val smaller = render(0.9f)
-        assertTrue("$key should follow font scale", smaller.height < after.height)
+        assertTrue("$key should follow font scale", smaller.height < normal.height)
         val actual = render(null)
         val button = compose.onNodeWithText(context.getString(R.string.support_call))
         button.performScrollTo().assertIsDisplayed().assertHasClickAction().performClick()
         compose.runOnIdle {
-            assertEquals(listOf("+12025550142"), calls)
+            assertEquals(listOf(SUPPORT_PHONE.replace(" ", "")), calls)
             enabled.value = false
         }
         button.performClick()
-        compose.runOnIdle { assertEquals(listOf("+12025550142"), calls) }
+        compose.runOnIdle { assertEquals(listOf(SUPPORT_PHONE.replace(" ", "")), calls) }
         assertEquals("$key width", before.width, after.width)
         assertEquals("$key height", before.height, after.height)
         fun Bitmap.pixels() = IntArray(width * height).also { getPixels(it, 0, width, 0, 0, width, height) }

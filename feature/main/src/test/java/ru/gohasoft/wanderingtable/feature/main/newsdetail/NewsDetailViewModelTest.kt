@@ -1,11 +1,15 @@
 package ru.gohasoft.wanderingtable.feature.main.newsdetail
 
+import ru.gohasoft.wanderingtable.core.domain.model.remoteui.RemoteUiVariant
+import ru.gohasoft.wanderingtable.core.domain.repository.RemoteUiRepository
+
 import assertk.assertThat
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNull
+import assertk.assertions.isNotNull
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -87,10 +91,31 @@ class NewsDetailViewModelTest {
         assertThat(router.executedCommands).isEmpty()
     }
 
+    @Test
+    fun `detail selects its own component and ignores the feed variant`() = runTest {
+        repository.news = listOf(post.copy(cardDocumentId = "card", detailDocumentId = "story"))
+        val vm = createViewModel()
+        runCurrent()
+        val variant = RemoteUiVariant("story", "ru", true)
+        vm.onEvent(NewsDetailEvent.OnVariant(variant.copy(id = "card")))
+        assertThat(vm.state.value.variant).isNull()
+        vm.onEvent(NewsDetailEvent.OnVariant(variant))
+        runCurrent()
+        assertThat(vm.state.value.variant).isEqualTo(variant)
+        assertThat(vm.state.value.source).isNotNull()
+    }
+
     private fun createViewModel() = NewsDetailViewModel(
         screen = NewsDetailScreen(post.id),
         router = router,
         authRepository = auth,
         newsRepository = repository,
+        remoteUi = object : RemoteUiRepository {
+            override fun <T : Any> getDocument(variant: RemoteUiVariant, decode: (ByteArray) -> T?) =
+                kotlinx.coroutines.flow.flow<Result<T>> {
+                    val file = java.io.File(requireNotNull(System.getProperty("support.testDocument")))
+                    emit(Result.Success(decode(file.readBytes())))
+                }
+        },
     )
 }

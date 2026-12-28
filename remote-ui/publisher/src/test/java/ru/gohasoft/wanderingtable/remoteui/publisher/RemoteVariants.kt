@@ -84,6 +84,7 @@ internal open class RemoteVariants(
         client: OkHttpClient,
         base: HttpUrl,
         current: RemoteDraft = loadDraft(client, base, kind),
+        supportPhone: String? = null,
     ): String {
         val (etag, info) = current
         val previous = info.hashes("active")
@@ -103,6 +104,7 @@ internal open class RemoteVariants(
         }
         val json = JSONObject().put("id", id).put("kind", kind)
             .put("formatVersion", FORMAT).put("variants", variants)
+        supportPhone?.let { json.put("supportPhone", it) }
         val upload = Request.Builder().url(base.newBuilder().addPathSegment("variants").build())
             .header("If-Match", etag)
             .put(json.toString().toRequestBody("application/json".toMediaType()))

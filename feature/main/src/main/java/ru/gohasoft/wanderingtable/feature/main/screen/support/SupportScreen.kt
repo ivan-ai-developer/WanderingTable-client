@@ -1,10 +1,6 @@
 package ru.gohasoft.wanderingtable.feature.main.screen.support
 
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
 import android.content.res.Configuration
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -35,7 +31,8 @@ import ru.gohasoft.wanderingtable.core.presentation.navigation.screen.compose.Co
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.getText
 import ru.gohasoft.wanderingtable.core.presentation.viewmodel.MviContent
 import ru.gohasoft.wanderingtable.core.remotecompose.RemoteUiPlayer
-import ru.gohasoft.wanderingtable.core.remotecompose.isRemoteDialNumber
+import ru.gohasoft.wanderingtable.core.domain.model.remoteui.RemoteAction
+import ru.gohasoft.wanderingtable.core.remotecompose.openRemoteAction
 import ru.gohasoft.wanderingtable.core.uikit.components.appbar.BackTopBar
 import ru.gohasoft.wanderingtable.core.uikit.components.state.LoadingState
 import ru.gohasoft.wanderingtable.core.uikit.components.state.MessageState
@@ -56,24 +53,13 @@ internal data object SupportScreen : ComposableScreen() {
         }
         MviContent(viewModel, onEffect = { effect ->
             when (effect) {
-                is SupportEffect.OpenDialer -> if (!context.openDialer(effect.phoneNumber)) {
+                is SupportEffect.OpenDialer -> if (!context.openRemoteAction(RemoteAction.Dial(effect.phoneNumber))) {
                     viewModel.onEvent(SupportEvent.OnDialerUnavailable(effect.phoneNumber))
                 }
             }
         }) { state ->
             SupportContent(state, ::onEvent)
         }
-    }
-}
-
-internal fun Context.openDialer(number: String): Boolean {
-    return isRemoteDialNumber(number) && try {
-        startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)))
-        true
-    } catch (_: ActivityNotFoundException) {
-        false
-    } catch (_: SecurityException) {
-        false
     }
 }
 
@@ -124,7 +110,9 @@ internal fun SupportContent(
                     }
                     RemoteUiPlayer(
                         document = state.document,
-                        onDial = { number -> onEvent(SupportEvent.OnCallClick(number)) },
+                        actionHandler = { action ->
+                            if (action is RemoteAction.Dial) onEvent(SupportEvent.OnCallClick(action.number))
+                        },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }

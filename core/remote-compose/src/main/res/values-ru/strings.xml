@@ -1,0 +1,4 @@
+<resources>
+    <string name="remote_no_dialer">Нет приложения для звонков. Номер %1$s</string>
+    <string name="remote_no_browser">Нет приложения для открытия ссылки.</string>
+</resources>

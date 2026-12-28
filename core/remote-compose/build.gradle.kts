@@ -9,7 +9,7 @@ android {
 }
 
 dependencies {
-    implementation(project(":core:domain"))
+    api(project(":core:domain"))
     implementation(project(":core:data"))
     implementation(project(":core:network"))
     implementation(libs.retrofit.core)

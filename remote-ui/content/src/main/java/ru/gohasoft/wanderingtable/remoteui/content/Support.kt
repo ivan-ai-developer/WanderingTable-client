@@ -2,7 +2,7 @@ package ru.gohasoft.wanderingtable.remoteui.content
 
 import android.content.Context
 import android.content.res.Configuration.UI_MODE_NIGHT_YES
-import androidx.compose.remote.creation.compose.action.hostAction
+import ru.gohasoft.wanderingtable.remoteui.authoring.dial
 import androidx.compose.remote.creation.compose.layout.RemoteAlignment
 import androidx.compose.remote.creation.compose.layout.RemoteBox
 import androidx.compose.remote.creation.compose.layout.RemoteColumn
@@ -32,7 +32,7 @@ import ru.gohasoft.wanderingtable.remoteui.authoring.DocumentResources
 import ru.gohasoft.wanderingtable.remoteui.authoring.captureScreen
 import ru.gohasoft.wanderingtable.remoteui.authoring.toRemoteColor
 
-const val SUPPORT_PREVIEW_PHONE = "+1 202 555 0142"
+const val SUPPORT_PHONE = "+7 322 888 22 08"
 
 suspend fun captureSupport(
     context: Context,
@@ -70,22 +70,29 @@ private fun Support(resources: DocumentResources, phone: String) {
             textAlign = RemoteTextAlign.Center,
             color = colors.onSurfaceVariant.toRemoteColor(),
         )
-        RemoteBox(
-            modifier = RemoteModifier.fillMaxWidth()
-                .clip(RemoteRoundedCornerShape(28.rdp))
-                .background(colors.secondary.toRemoteColor())
-                .clickable(hostAction(1, phone.replace(" ", "").rs), role = RemoteRole.Button)
-                .padding(horizontal = 24.rdp, vertical = 16.rdp),
-            contentAlignment = RemoteAlignment.Center,
-        ) {
-            RemoteText(
-                text = resources.string(R.string.support_call).rs,
-                fontSize = 16.rsp,
-                fontWeight = RemoteFontWeight.Bold,
-                textAlign = RemoteTextAlign.Center,
-                color = colors.onSecondary.toRemoteColor(),
-            )
-        }
+        CallButton(resources, resources.string(R.string.support_call), phone)
+    }
+}
+
+@Composable
+@RemoteComposable
+internal fun CallButton(resources: DocumentResources, label: String, phone: String) {
+    val colors = resources.colors
+    RemoteBox(
+        modifier = RemoteModifier.fillMaxWidth()
+            .clip(RemoteRoundedCornerShape(28.rdp))
+            .background(colors.secondary.toRemoteColor())
+            .clickable(dial(phone), role = RemoteRole.Button)
+            .padding(horizontal = 24.rdp, vertical = 16.rdp),
+        contentAlignment = RemoteAlignment.Center,
+    ) {
+        RemoteText(
+            text = label.rs,
+            fontSize = 16.rsp,
+            fontWeight = RemoteFontWeight.Bold,
+            textAlign = RemoteTextAlign.Center,
+            color = colors.onSecondary.toRemoteColor(),
+        )
     }
 }
 
@@ -94,6 +101,6 @@ private fun Support(resources: DocumentResources, phone: String) {
 @Preview(name = "EN dark", locale = "en", uiMode = UI_MODE_NIGHT_YES, widthDp = 392, heightDp = 560)
 @Preview(name = "RU dark", locale = "ru", uiMode = UI_MODE_NIGHT_YES, widthDp = 392, heightDp = 560)
 @Composable
-private fun SupportPreview() = DocumentPreview(SUPPORT_PREVIEW_PHONE) { context, dark ->
-    captureSupport(context, dark, SUPPORT_PREVIEW_PHONE)
+private fun SupportPreview() = DocumentPreview(SUPPORT_PHONE) { context, dark ->
+    captureSupport(context, dark, SUPPORT_PHONE)
 }

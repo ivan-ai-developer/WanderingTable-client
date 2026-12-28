@@ -15,7 +15,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import ru.gohasoft.wanderingtable.core.remotecompose.RemoteDocument
-import ru.gohasoft.wanderingtable.remoteui.content.SUPPORT_PREVIEW_PHONE
+import ru.gohasoft.wanderingtable.remoteui.content.SUPPORT_PHONE
 import ru.gohasoft.wanderingtable.remoteui.desktop.PublicationFailure
 
 @RunWith(RobolectricTestRunner::class)
@@ -26,12 +26,12 @@ class SupportPublicationTest {
     private val server = MockWebServer()
     private val base = server.url("/club/")
     private val client = OkHttpClient()
-    private val number = "+44 20 7946 0123"
+    private val number = SUPPORT_PHONE
 
     @After fun close() = server.shutdown()
 
     private fun metadata(
-        version: Int, draft: JSONObject, active: JSONObject, phone: String? = number,
+        version: Int, draft: JSONObject, active: JSONObject, phone: String? = "+44 20 7946 0123",
     ) {
         val info = JSONObject().put("id", "support").put("kind", "SCREEN")
             .put("draft", draft).put("active", active).put("activeRevision", "r-$version")
@@ -43,7 +43,7 @@ class SupportPublicationTest {
         "binary", JSONObject().put("formatVersion", RemoteVariants.FORMAT).put("variants", JSONObject(variants.hashes))
     )
 
-    @Test fun configuredPhoneIsUsedInAllFourVariantsAndRepeatOnlyReadsMetadata() {
+    @Test fun sourcePhoneIsUsedInAllFourVariantsAndRepeatOnlyReadsMetadata() {
         val documents = runBlocking { prepareSupport(app, number) }
         val wanted = index(documents)
         val old = JSONObject().put("layout", "v1")
@@ -64,6 +64,7 @@ class SupportPublicationTest {
         val body = JSONObject(put.body.readUtf8())
         assertEquals("SCREEN", body.getString("kind"))
         assertEquals("support", body.getString("id"))
+        assertEquals(number, body.getString("supportPhone"))
         for ((key, hash) in documents.hashes) {
             val part = body.getJSONObject("variants").getJSONObject(key)
             assertEquals(hash, part.getString("sha256"))
@@ -71,8 +72,7 @@ class SupportPublicationTest {
             assertNotNull(RemoteDocument.decode(bytes))
             val text = bytes.decodeToString()
             assertTrue(text.contains(number))
-            assertTrue(text.contains("+442079460123"))
-            assertFalse(text.contains(SUPPORT_PREVIEW_PHONE))
+            assertTrue(text.contains(number.replace(" ", "")))
             assertTrue(text.contains(if (key.startsWith("ru")) "Позвонить в клуб" else "Call the club"))
         }
         val publish = server.takeRequest()
@@ -81,7 +81,7 @@ class SupportPublicationTest {
         assertEquals("$path/draft", server.takeRequest().path)
     }
 
-    @Test fun missingConfigurationUnrelatedDraftAndConflictsNeverOverwriteTheServer() {
+    @Test fun serverPhoneIsOptionalAndConflictsNeverOverwriteTheServer() {
         val old = JSONObject().put("layout", "old")
         val pending = JSONObject().put("layout", "different")
         val wanted = index(runBlocking { prepareSupport(app, number) })
@@ -89,8 +89,8 @@ class SupportPublicationTest {
             val e = runCatching { publishSupport(app, client, base) }.exceptionOrNull()
             assertTrue(e is PublicationFailure && message in e.message.orEmpty())
         }
-        metadata(1, old, old, null)
-        failure("номер")
+        metadata(1, wanted, wanted, null)
+        assertFalse(publishSupport(app, client, base).changed)
         metadata(2, pending, old)
         failure("неопубликованные")
         metadata(3, wanted, old)

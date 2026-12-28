@@ -24,6 +24,13 @@ private val display = RemoteCreationDisplayInfo(
 fun Color.toRemoteColor() = RemoteColor(toArgb())
 
 /** Preview and local export use the same display. Width and font scale belong to the reader. */
+suspend fun captureNewsDetail(
+    context: Context,
+    news: News,
+    dark: Boolean,
+    onString: (Int) -> Unit = {},
+): ByteArray = captureNews(context, news.copy(card = requireNotNull(news.detail)), dark, onString)
+
 suspend fun captureNews(
     context: Context,
     news: News,
