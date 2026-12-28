@@ -6,12 +6,14 @@ import kotlinx.coroutines.launch
 import ru.gohasoft.wanderingtable.core.domain.model.remoteui.RemoteUiVariant
 import ru.gohasoft.wanderingtable.core.domain.repository.RemoteUiRepository
 import ru.gohasoft.wanderingtable.core.remotecompose.RemoteDocumentSource
+import ru.gohasoft.wanderingtable.feature.main.components.NewsDocumentState
+import ru.gohasoft.wanderingtable.feature.main.components.toNewsDocumentState
 
 /** Owned by HomeViewModel. Several lazy rows can use one component at the same time. */
 internal class NewsCardDocuments(
     private val scope: CoroutineScope,
     private val repository: RemoteUiRepository,
-    private val render: (RemoteUiVariant, RemoteDocumentSource?) -> Unit,
+    private val render: (RemoteUiVariant, NewsDocumentState?) -> Unit,
 ) {
     private val jobs = mutableMapOf<RemoteUiVariant, Job>()
     private val visible = mutableMapOf<RemoteUiVariant, Int>()
@@ -43,6 +45,7 @@ internal class NewsCardDocuments(
     fun refresh() {
         jobs.values.forEach { it.cancel() }
         jobs.clear()
+        recent.forEach { render(it, null) }
         recent.clear()
         visible.keys.forEach(::load)
     }
@@ -50,7 +53,7 @@ internal class NewsCardDocuments(
     private fun load(variant: RemoteUiVariant) {
         jobs[variant] = scope.launch {
             repository.getDocument(variant, RemoteDocumentSource.Companion::decode).collect { result ->
-                render(variant, result.data?.takeIf { result.isSuccess })
+                render(variant, result.toNewsDocumentState())
             }
         }
     }

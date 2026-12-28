@@ -1,6 +1,7 @@
 package ru.gohasoft.wanderingtable.core.domain.model.notification
 
 import java.time.Instant
+import ru.gohasoft.wanderingtable.core.deeplink.DeepLink
 
 /**
  * A single entry in the local notification feed. The server has no notification endpoints: entries
@@ -13,5 +14,5 @@ data class Notification(
     val createdAt: Instant,
     val isRead: Boolean,
     val type: NotificationType,
-    val target: NotificationTarget? = null,
+    val deepLink: DeepLink? = null,
 )

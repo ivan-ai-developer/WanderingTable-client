@@ -20,6 +20,7 @@ import ru.gohasoft.wanderingtable.core.domain.repository.UserRepository
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.Forward
 import ru.gohasoft.wanderingtable.core.presentation.navigation.router.Router
 import ru.gohasoft.wanderingtable.core.presentation.viewmodel.MviViewModel
+import ru.gohasoft.wanderingtable.feature.main.deeplink.HomeTabRequests
 import ru.gohasoft.wanderingtable.feature.main.screen.creategame.CreateGameScreen
 import ru.gohasoft.wanderingtable.feature.main.screen.createnews.CreateNewsScreen
 import ru.gohasoft.wanderingtable.feature.main.screen.createrequest.CreateRequestScreen
@@ -46,6 +47,7 @@ internal class MainShellViewModel @Inject constructor(
     private val notificationRepository: NotificationRepository,
     private val deviceRepository: DeviceRepository,
     private val pushTokenProvider: PushTokenProvider,
+    homeTabRequests: HomeTabRequests,
 ) : MviViewModel<MainShellState, MainShellEvent, Unit>() {
 
     private val _state = MutableStateFlow(
@@ -57,6 +59,12 @@ internal class MainShellViewModel @Inject constructor(
         refreshRoles()
         observeUnreadNotifications()
         registerPushToken()
+        viewModelScope.launch {
+            homeTabRequests.selections.collect {
+                setCreateSheetVisible(false)
+                selectNavItem(MainTab.HOME.navIndex)
+            }
+        }
     }
 
     override fun onEvent(event: MainShellEvent) {

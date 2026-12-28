@@ -36,6 +36,7 @@ import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource.StringResource
 import ru.gohasoft.wanderingtable.core.presentation.viewmodel.MviViewModel
 import ru.gohasoft.wanderingtable.feature.main.R
+import ru.gohasoft.wanderingtable.feature.main.deeplink.EventLinkDetails
 import ru.gohasoft.wanderingtable.feature.main.screen.gamedetail.GameDetailEvent.OnBackClick
 import ru.gohasoft.wanderingtable.feature.main.screen.gamedetail.GameDetailEvent.OnPrimaryActionClick
 import ru.gohasoft.wanderingtable.feature.main.screen.gamedetail.GameDetailEvent.OnRetryClick
@@ -56,6 +57,7 @@ internal class GameDetailViewModel @AssistedInject constructor(
     private val authRepository: AuthRepository,
     private val gameRepository: GameRepository,
     private val gameEventRepository: GameEventRepository,
+    private val linkDetails: EventLinkDetails,
 ) : MviViewModel<GameDetailState, GameDetailEvent, Unit>() {
 
     @AssistedFactory
@@ -70,7 +72,15 @@ internal class GameDetailViewModel @AssistedInject constructor(
     private var loadJob: Job? = null
 
     init {
-        load()
+        load(prefetched = linkDetails.take(screen.eventId))
+        viewModelScope.launch {
+            linkDetails.updates.collect {
+                val event = linkDetails.take(screen.eventId) ?: return@collect
+                if (!state.value.editingResults && !state.value.isActionInProgress) {
+                    load(refreshing = state.value.isLoaded, prefetched = event)
+                }
+            }
+        }
     }
 
     override fun onEvent(event: GameDetailEvent) {
@@ -104,7 +114,7 @@ internal class GameDetailViewModel @AssistedInject constructor(
         if (!current.isBusy && !current.editingResults) load(refreshing = current.isLoaded)
     }
 
-    private fun load(refreshing: Boolean = false) {
+    private fun load(refreshing: Boolean = false, prefetched: GameEvent? = null) {
         loadJob?.cancel()
         _state.update {
             if (refreshing) it.copy(isRefreshing = true)
@@ -112,7 +122,8 @@ internal class GameDetailViewModel @AssistedInject constructor(
         }
         loadJob = viewModelScope.launch {
             val user = authRepository.getSession().firstSuccessOrErrorData()?.user
-            val result = gameEventRepository.getEvent(screen.eventId).firstSuccessOrErrorResult()
+            val result = prefetched?.let { Result.Success(it) }
+                ?: gameEventRepository.getEvent(screen.eventId).firstSuccessOrErrorResult()
             val event = result?.data
             if (result is Result.Error || event == null) {
                 val cause = (result as? Result.Error)?.error

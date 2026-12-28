@@ -13,4 +13,5 @@ internal data class NotificationDbo(
     val type: String,
     val noteId: String? = null,
     val eventId: String? = null,
+    val deepLink: String? = null,
 )

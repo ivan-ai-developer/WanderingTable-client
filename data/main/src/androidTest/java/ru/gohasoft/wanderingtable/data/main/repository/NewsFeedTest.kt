@@ -116,6 +116,23 @@ class NewsFeedTest {
     }
 
     @Test
+    fun detailReusesDeepLinkRefreshButFetchesOnCacheMiss() = runBlocking {
+        withTimeout(15_000) {
+            val cold = repository.getNewsItem("c", forceRefresh = false).first { !it.isLoading }
+            assertEquals("c", cold.data?.id)
+            assertEquals(listOf(0, 1), api.requests)
+            api.requests.clear()
+            api.offline = true
+            val cached = repository.getNewsItem("c", forceRefresh = false).first { !it.isLoading }
+            assertTrue(cached.isSuccess)
+            assertEquals("c", cached.data?.id)
+            assertTrue(api.requests.isEmpty())
+            assertTrue(repository.getNewsItem("c").first { !it.isLoading }.isError)
+            assertTrue(api.requests.isNotEmpty())
+        }
+    }
+
+    @Test
     fun failedAppendAndOfflineRefreshPreserveAllLoadedRows() = runBlocking {
         withTimeout(15_000) {
             repository.getNews().first { !it.isLoading }

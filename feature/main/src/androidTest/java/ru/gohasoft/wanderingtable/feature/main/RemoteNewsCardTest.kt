@@ -31,7 +31,10 @@ import ru.gohasoft.wanderingtable.core.domain.model.remoteui.RemoteUiVariant
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource
 import ru.gohasoft.wanderingtable.core.remotecompose.RemoteDocumentSource
 import ru.gohasoft.wanderingtable.core.uikit.theme.WanderingTableTheme
+import ru.gohasoft.wanderingtable.feature.main.components.NewsDocumentState
 import ru.gohasoft.wanderingtable.feature.main.model.NewsItemUi
+import ru.gohasoft.wanderingtable.feature.main.screen.newsdetail.NewsDetailContent
+import ru.gohasoft.wanderingtable.feature.main.screen.newsdetail.NewsDetailState
 import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.home.FeedNewsCard
 import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.home.HomeEvent
 import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.home.HomeScreenContent
@@ -54,7 +57,7 @@ class RemoteNewsCardTest {
 
     @Test
     fun nativeFallbackAndRemoteContentBothOpenTheSamePostWithoutRepeatedLoads() {
-        val cards = mutableStateOf(emptyMap<RemoteUiVariant, RemoteDocumentSource>())
+        val cards = mutableStateOf(emptyMap<RemoteUiVariant, NewsDocumentState>())
         val current = mutableStateOf(item)
         compose.setContent {
             val config = Configuration(LocalConfiguration.current).apply {
@@ -67,9 +70,13 @@ class RemoteNewsCardTest {
                 }
             }
         }
+        compose.onNodeWithText("Native").assertDoesNotExist()
+        compose.runOnIdle { cards.value = mapOf(variant to NewsDocumentState.Loading) }
+        compose.onNodeWithText("Native").assertDoesNotExist()
+        compose.runOnIdle { cards.value = mapOf(variant to NewsDocumentState.Fallback) }
         compose.onNodeWithText("Native").performClick()
         val remote = source("card-en-light.rc")
-        compose.runOnIdle { cards.value = mapOf(variant to remote) }
+        compose.runOnIdle { cards.value = mapOf(variant to NewsDocumentState.Ready(remote)) }
         compose.onNodeWithText("Saturday at the club", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText("Native").assertDoesNotExist()
         repeat(5) { index -> compose.runOnIdle { current.value = item.copy(excerpt = "Summary $index") } }
@@ -79,16 +86,47 @@ class RemoteNewsCardTest {
             assertEquals(List(2) { HomeEvent.OnNewsClick("n") }, events.filterIsInstance<HomeEvent.OnNewsClick>())
             cards.value = emptyMap()
         }
-        compose.onNodeWithText("Native").assertIsDisplayed()
+        compose.onNodeWithText("Native").assertDoesNotExist()
         compose.runOnIdle { current.value = item.copy(cardDocumentId = null) }
+        compose.onNodeWithText("Native").assertIsDisplayed()
         compose.runOnIdle { assertEquals(HomeEvent.OnCardHidden(variant), events.last()) }
+    }
+
+    @Test
+    fun detailWaitsForItsOwnVariantAndOnlyFallsBackAfterFailureOrWithoutAnId() {
+        val news = item.copy(detailDocumentId = "story")
+        val detail = variant.copy(id = "story")
+        val state = mutableStateOf(NewsDetailState(isLoading = false, news = news))
+        compose.setContent {
+            val config = Configuration(LocalConfiguration.current).apply {
+                setLocale(Locale.ENGLISH)
+                uiMode = Configuration.UI_MODE_NIGHT_NO
+            }
+            CompositionLocalProvider(LocalConfiguration provides config) {
+                WanderingTableTheme { NewsDetailContent(state.value) {} }
+            }
+        }
+        compose.onNodeWithText("Native").assertDoesNotExist()
+        compose.runOnIdle { state.value = state.value.copy(variant = detail) }
+        compose.onNodeWithText("Native").assertDoesNotExist()
+        val ready = NewsDocumentState.Ready(source("card-en-light.rc"))
+        compose.runOnIdle { state.value = state.value.copy(document = ready) }
+        compose.onNodeWithText("Saturday at the club", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Native").assertDoesNotExist()
+        compose.runOnIdle { state.value = state.value.copy(variant = detail.copy(dark = true)) }
+        compose.onNodeWithText("Saturday at the club", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText("Native").assertDoesNotExist()
+        compose.runOnIdle { state.value = state.value.copy(variant = detail, document = NewsDocumentState.Fallback) }
+        compose.onNodeWithText("Native").assertIsDisplayed()
+        compose.runOnIdle { state.value = NewsDetailState(isLoading = false, news = item) }
+        compose.onNodeWithText("Native").assertIsDisplayed()
     }
 
     @Test
     fun narrowCardWithLongTranslationAndLargeFontChangesLocaleAndThemeInPlace() {
         val dark = mutableStateOf(false)
         val russian = variant.copy(language = "ru", dark = true)
-        val cards = mapOf(variant to source("card-en-light.rc"), russian to source("card-ru-dark.rc"))
+        val cards = mapOf(variant to NewsDocumentState.Ready(source("card-en-light.rc")), russian to NewsDocumentState.Ready(source("card-ru-dark.rc")))
         compose.setContent {
             val config = Configuration(LocalConfiguration.current).apply {
                 setLocale(if (dark.value) Locale.forLanguageTag("ru") else Locale.ENGLISH)
@@ -122,7 +160,7 @@ class RemoteNewsCardTest {
         }
         val state = HomeState(
             isLoading = false, news = rows, showAllNews = true,
-            cards = mapOf(variant to source("card-en-light.rc")),
+            cards = mapOf(variant to NewsDocumentState.Ready(source("card-en-light.rc"))),
         )
         compose.setContent {
             val config = Configuration(LocalConfiguration.current).apply {

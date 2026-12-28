@@ -22,7 +22,12 @@ internal class FakeNewsRepository : NewsRepository {
         return pages[page] ?: flowOf(getNewsResult ?: Result.Success(NewsFeed(news, nextPage = null)))
     }
 
-    override fun getNewsItem(newsId: String): Flow<Result<NewsItem>> {
+    val itemRefreshes = mutableListOf<Boolean>()
+    var itemResult: Result<NewsItem>? = null
+
+    override fun getNewsItem(newsId: String, forceRefresh: Boolean): Flow<Result<NewsItem>> {
+        itemRefreshes += forceRefresh
+        itemResult?.let { return flowOf(it) }
         val item = news.firstOrNull { it.id == newsId }
         return flowOf(if (item == null) Result.Error(NetworkException.NotFound()) else Result.Success(item))
     }

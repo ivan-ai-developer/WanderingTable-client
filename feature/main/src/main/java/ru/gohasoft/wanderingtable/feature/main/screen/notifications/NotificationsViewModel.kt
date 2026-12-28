@@ -1,6 +1,7 @@
 package ru.gohasoft.wanderingtable.feature.main.screen.notifications
 
 import androidx.lifecycle.viewModelScope
+import java.util.UUID
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -8,14 +9,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import ru.gohasoft.wanderingtable.core.domain.firstSuccessOrErrorResult
+import ru.gohasoft.wanderingtable.core.domain.model.notification.NotificationOpenRequest
 import ru.gohasoft.wanderingtable.core.domain.model.notification.Notification
 import ru.gohasoft.wanderingtable.core.domain.repository.NotificationRepository
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.Back
-import ru.gohasoft.wanderingtable.core.presentation.navigation.command.OpenLastExistingScreen
-import ru.gohasoft.wanderingtable.feature.main.MainFeatureEnterScreen
 import ru.gohasoft.wanderingtable.core.presentation.navigation.router.Router
 import ru.gohasoft.wanderingtable.core.presentation.viewmodel.MviViewModel
+import ru.gohasoft.wanderingtable.core.presentation.navigation.deeplink.DeepLinkManager
 import ru.gohasoft.wanderingtable.feature.main.mapper.toNotificationUi
 import ru.gohasoft.wanderingtable.feature.main.screen.notifications.NotificationsEvent.OnBackClick
 import ru.gohasoft.wanderingtable.feature.main.screen.notifications.NotificationsEvent.OnNotificationClick
@@ -25,6 +25,7 @@ import ru.gohasoft.wanderingtable.feature.main.screen.notifications.Notification
 internal class NotificationsViewModel @Inject constructor(
     private val router: Router,
     private val notificationRepository: NotificationRepository,
+    private val deepLinkManager: DeepLinkManager,
 ) : MviViewModel<NotificationsState, NotificationsEvent, Unit>() {
 
     private val _state = MutableStateFlow(NotificationsState())
@@ -61,12 +62,9 @@ internal class NotificationsViewModel @Inject constructor(
     }
 
     private fun openNotification(notificationId: String) {
-        notifications.find { it.id == notificationId }?.target?.let {
-            router.execute(OpenLastExistingScreen(MainFeatureEnterScreen.notificationDetails(it)))
-        }
-        viewModelScope.launch {
-            notificationRepository.markAsRead(notificationId)
-                .firstSuccessOrErrorResult()
-        }
+        val notification = notifications.find { it.id == notificationId } ?: return
+        deepLinkManager.open(
+            NotificationOpenRequest(UUID.randomUUID().toString(), notification.id, notification.deepLink)
+        )
     }
 }

@@ -30,6 +30,7 @@ import ru.gohasoft.wanderingtable.core.domain.model.news.NewsFeed
 import ru.gohasoft.wanderingtable.core.domain.model.remoteui.RemoteUiVariant
 import ru.gohasoft.wanderingtable.core.domain.model.user.User
 import ru.gohasoft.wanderingtable.core.domain.repository.RemoteUiRepository
+import ru.gohasoft.wanderingtable.feature.main.components.NewsDocumentState
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeAuthRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeGameEventRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeGameRepository
@@ -247,6 +248,9 @@ class HomeViewModelTest {
             active += variant
             try {
                 when (variant.id) {
+                    "pending" -> emit(Result.Loading())
+                    "cached" -> emit(Result.Loading(decode(document)))
+                    "offline" -> emit(Result.Error(NetworkException.NoInternet(), decode(document)))
                     "missing" -> emit(Result.Error(NetworkException.NotFound()))
                     "broken" -> emit(Result.Success(decode(byteArrayOf(1))))
                     else -> emit(Result.Success(decode(document)))
@@ -268,7 +272,7 @@ class HomeViewModelTest {
         vm.onEvent(HomeEvent.OnCardShown(card))
         vm.onEvent(HomeEvent.OnCardShown(card))
         vm.onEvent(HomeEvent.OnCardHidden(card))
-        val source = vm.state.value.cards.getValue(card)
+        val source = (vm.state.value.cards.getValue(card) as NewsDocumentState.Ready).source
         val first = requireNotNull(source.newDocument())
         val second = requireNotNull(source.newDocument())
         assertThat(first === second).isFalse()
@@ -289,8 +293,24 @@ class HomeViewModelTest {
             vm.onEvent(HomeEvent.OnCardShown(request))
         }
         assertThat(requests).hasSize(5)
-        assertThat(vm.state.value.cards.keys).isEqualTo(variants.toSet())
+        val cards = vm.state.value.cards
+        assertThat(cards.filterValues { it is NewsDocumentState.Ready }.keys).isEqualTo(variants.toSet())
+        assertThat(cards[variant.copy(id = "missing")]).isEqualTo(NewsDocumentState.Fallback)
+        assertThat(cards[variant.copy(id = "broken")]).isEqualTo(NewsDocumentState.Fallback)
         assertThat(vm.state.value.error).isNull()
+    }
+
+    @Test
+    fun `cold cards wait while cached cards render during loading and offline`() = runTest {
+        val vm = createViewModel()
+        fun show(id: String): NewsDocumentState {
+            val variant = RemoteUiVariant(id, "ru", true)
+            vm.onEvent(HomeEvent.OnCardShown(variant))
+            return vm.state.value.cards.getValue(variant)
+        }
+        assertThat(show("pending")).isEqualTo(NewsDocumentState.Loading)
+        assertThat(show("cached") is NewsDocumentState.Ready).isTrue()
+        assertThat(show("offline") is NewsDocumentState.Ready).isTrue()
     }
 
     @Test

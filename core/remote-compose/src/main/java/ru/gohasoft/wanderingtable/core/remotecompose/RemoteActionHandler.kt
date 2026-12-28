@@ -7,7 +7,9 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
+import ru.gohasoft.wanderingtable.core.deeplink.DeepLink
 import ru.gohasoft.wanderingtable.core.domain.model.remoteui.RemoteAction
 
 fun interface RemoteActionHandler {
@@ -24,6 +26,7 @@ fun Context.openRemoteAction(action: RemoteAction): Boolean {
         is RemoteAction.Dial -> Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", action.number, null))
         is RemoteAction.OpenUrl -> Intent(Intent.ACTION_VIEW, Uri.parse(action.url))
             .addCategory(Intent.CATEGORY_BROWSABLE)
+        is RemoteAction.Navigate -> return false
     }
     return try {
         startActivity(intent)
@@ -36,16 +39,20 @@ fun Context.openRemoteAction(action: RemoteAction): Boolean {
 }
 
 @Composable
-fun rememberRemoteActionHandler(): RemoteActionHandler {
+fun rememberRemoteActionHandler(onNavigate: (DeepLink) -> Unit = {}): RemoteActionHandler {
     val context = LocalContext.current
+    val navigate = rememberUpdatedState(onNavigate)
     return remember(context) {
         RemoteActionHandler { action ->
-            if (!context.openRemoteAction(action)) {
-                val message = when (action) {
-                    is RemoteAction.Dial -> context.getString(R.string.remote_no_dialer, action.number)
-                    is RemoteAction.OpenUrl -> context.getString(R.string.remote_no_browser)
+            when (action) {
+                is RemoteAction.Navigate -> navigate.value(action.deepLink)
+                is RemoteAction.Dial -> if (!context.openRemoteAction(action)) {
+                    val message = context.getString(R.string.remote_no_dialer, action.number)
+                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                 }
-                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                is RemoteAction.OpenUrl -> if (!context.openRemoteAction(action)) {
+                    Toast.makeText(context, R.string.remote_no_browser, Toast.LENGTH_LONG).show()
+                }
             }
         }
     }

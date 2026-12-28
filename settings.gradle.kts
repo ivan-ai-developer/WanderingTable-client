@@ -42,6 +42,7 @@ include(
     ":remote-ui:desktop",
     ":remote-ui:registry",
     ":remote-ui:prototype",
+    ":core:deeplink",
     ":core:domain",
     ":core:presentation",
     ":core:remote-compose",

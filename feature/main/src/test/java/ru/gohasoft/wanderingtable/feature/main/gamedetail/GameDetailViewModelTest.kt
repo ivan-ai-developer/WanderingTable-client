@@ -24,6 +24,7 @@ import ru.gohasoft.wanderingtable.core.domain.model.event.PlayerResult
 import ru.gohasoft.wanderingtable.core.domain.model.game.GameResultType
 import ru.gohasoft.wanderingtable.core.domain.model.user.Role
 import ru.gohasoft.wanderingtable.core.domain.model.user.User
+import ru.gohasoft.wanderingtable.feature.main.deeplink.EventLinkDetails
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeAuthRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeGameEventRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeGameRepository
@@ -371,12 +372,26 @@ class GameDetailViewModelTest {
         }
     }
 
+    private val linkDetails = EventLinkDetails()
+
+    @Test
+    fun `prefetched roster is used once and later refresh goes online`() = runTest {
+        linkDetails.offer(TestGameEvents.event(status = GameEventStatus.PLANNED))
+        gameEventRepository.getEventResult = Result.Success(TestGameEvents.event(status = GameEventStatus.IN_PROGRESS))
+        val vm = createViewModel()
+        assertThat(vm.state.value.status).isEqualTo(GameEventStatus.PLANNED)
+        assertThat(linkDetails.updates.value).isNull()
+        vm.onEvent(GameDetailEvent.OnRefresh)
+        assertThat(vm.state.value.status).isEqualTo(GameEventStatus.IN_PROGRESS)
+    }
+
     private fun createViewModel() = GameDetailViewModel(
         screen = GameDetailScreen(eventId = "e1"),
         router = router,
         authRepository = authRepository,
         gameRepository = gameRepository,
         gameEventRepository = gameEventRepository,
+        linkDetails = linkDetails,
     )
 
     private companion object {

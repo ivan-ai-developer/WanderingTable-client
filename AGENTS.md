@@ -52,6 +52,11 @@ There are currently no linters/formatters configured beyond Android Lint and `ko
 - Keep the resource names and format placeholders (such as `%1$s` and `%1$d`) identical between locales. When adding or changing a string, update both locale files in the same change.
 - Do not hardcode user-facing text in Kotlin or Compose; use string resources. English is the fallback locale when a translation is unavailable, so Russian resource files should cover every key from the module's English file.
 
+## Kotlin file organization
+
+- Put each top-level type in its own file named after the type (for example, `DeepLinkManager.kt`). This applies to classes, interfaces, enums, objects, annotations, type aliases, and their data, sealed, value, and functional variants, including in tests.
+- Apply this rule to new code immediately. When working on an existing file that declares several top-level types, split them into separate files as part of that task. Preserve behavior and update references as needed. Leave unrelated files alone and avoid a repository-wide cleanup.
+
 ## Architecture notes
 
 - Entry point: `WanderingTableApp` (`@HiltAndroidApp`) → `MainActivity` (`@AndroidEntryPoint`), which injects `Navigation3Router` and renders `NavigationHost(router, startScreen)` inside `WanderingTableTheme` (theme lives in `:core:uikit`).

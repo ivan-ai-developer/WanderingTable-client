@@ -1,18 +1,15 @@
 package ru.gohasoft.wanderingtable.feature.main.newsdetail
 
-import ru.gohasoft.wanderingtable.core.domain.model.remoteui.RemoteUiVariant
-import ru.gohasoft.wanderingtable.core.domain.repository.RemoteUiRepository
-
 import assertk.assertThat
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNull
-import assertk.assertions.isNotNull
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -23,12 +20,20 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import ru.gohasoft.wanderingtable.core.deeplink.DeepLink
+import ru.gohasoft.wanderingtable.core.deeplink.DeepLinkRequest
 import ru.gohasoft.wanderingtable.core.domain.Result
+import ru.gohasoft.wanderingtable.core.domain.exception.NetworkException
 import ru.gohasoft.wanderingtable.core.domain.model.Session
 import ru.gohasoft.wanderingtable.core.domain.model.news.NewsItem
+import ru.gohasoft.wanderingtable.core.domain.model.remoteui.RemoteUiVariant
 import ru.gohasoft.wanderingtable.core.domain.model.user.Role
 import ru.gohasoft.wanderingtable.core.domain.model.user.User
+import ru.gohasoft.wanderingtable.core.domain.repository.RemoteUiRepository
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.Forward
+import ru.gohasoft.wanderingtable.core.presentation.navigation.deeplink.DeepLinkManager
+import ru.gohasoft.wanderingtable.core.presentation.navigation.deeplink.DeepLinkState
+import ru.gohasoft.wanderingtable.feature.main.components.NewsDocumentState
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeAuthRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeNewsRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeRouter
@@ -40,6 +45,21 @@ import ru.gohasoft.wanderingtable.feature.main.screen.newsdetail.NewsDetailViewM
 class NewsDetailViewModelTest {
 
     private val router = FakeRouter()
+    private val requests = mutableListOf<DeepLinkRequest>()
+    private val links = object : DeepLinkManager {
+        override val state = MutableStateFlow(DeepLinkState.IDLE)
+        override fun open(request: DeepLinkRequest) { requests += request }
+    }
+
+    @Test
+    fun `remote navigation uses direct requests without notification side effects`() = runTest {
+        val vm = createViewModel()
+        val destinations = listOf(DeepLink.News("other"), DeepLink.Event("e2"))
+        destinations.forEach { vm.onEvent(NewsDetailEvent.OnNavigate(it)) }
+        assertThat(requests.map { (it as DeepLinkRequest.Direct).deepLink }).isEqualTo(destinations)
+        assertThat(router.executedCommands).isEmpty()
+    }
+
     private val auth = FakeAuthRepository()
     private val repository = FakeNewsRepository()
     private val post = NewsItem("n2", "Game night", "Join us", Instant.EPOCH, "author", "https://club.test/cover")
@@ -102,19 +122,35 @@ class NewsDetailViewModelTest {
         vm.onEvent(NewsDetailEvent.OnVariant(variant))
         runCurrent()
         assertThat(vm.state.value.variant).isEqualTo(variant)
-        assertThat(vm.state.value.source).isNotNull()
+        assertThat(vm.state.value.document).isInstanceOf(NewsDocumentState.Ready::class)
+        vm.onEvent(NewsDetailEvent.OnVariant(variant.copy(language = "en")))
+        runCurrent()
+        assertThat(vm.state.value.document).isEqualTo(NewsDocumentState.Loading)
+        vm.onEvent(NewsDetailEvent.OnVariant(variant.copy(dark = false)))
+        runCurrent()
+        assertThat(vm.state.value.document).isEqualTo(NewsDocumentState.Fallback)
     }
 
-    private fun createViewModel() = NewsDetailViewModel(
-        screen = NewsDetailScreen(post.id),
+    @Test
+    fun `link only skips the first refresh and retry always fetches`() = runTest {
+        val vm = createViewModel(forceRefresh = false)
+        vm.onEvent(NewsDetailEvent.OnRetryClick)
+        assertThat(repository.itemRefreshes).isEqualTo(listOf(false, true))
+    }
+
+    private fun createViewModel(forceRefresh: Boolean = true) = NewsDetailViewModel(
+        screen = NewsDetailScreen(post.id, forceRefresh),
         router = router,
+        deepLinkManager = links,
         authRepository = auth,
         newsRepository = repository,
         remoteUi = object : RemoteUiRepository {
             override fun <T : Any> getDocument(variant: RemoteUiVariant, decode: (ByteArray) -> T?) =
                 kotlinx.coroutines.flow.flow<Result<T>> {
                     val file = java.io.File(requireNotNull(System.getProperty("support.testDocument")))
-                    emit(Result.Success(decode(file.readBytes())))
+                    emit(Result.Loading())
+                    if (!variant.dark) emit(Result.Error(NetworkException.NotFound()))
+                    else if (variant.language == "ru") emit(Result.Success(decode(file.readBytes())))
                 }
         },
     )

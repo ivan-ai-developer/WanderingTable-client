@@ -18,11 +18,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Arrangement
 import ru.gohasoft.wanderingtable.core.uikit.R as UiKitR
 import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,6 +44,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import ru.gohasoft.wanderingtable.core.presentation.navigation.deeplink.DeepLinkState
 import ru.gohasoft.wanderingtable.core.presentation.navigation.nav3.NavigationHost
 import ru.gohasoft.wanderingtable.core.presentation.navigation.router.nav3.Navigation3Router
 import ru.gohasoft.wanderingtable.core.uikit.theme.WanderingTableLightColorScheme
@@ -93,11 +97,17 @@ class MainActivity : ComponentActivity() {
                     if (resolvedStartDestination == null) {
                         LoadingIntro()
                     } else {
-                        NavigationHost(
-                            router = router,
-                            startScreen = resolvedStartDestination,
-                            onNavigationChanged = gateViewModel::onNavigationChanged,
-                        )
+                        val linkState by gateViewModel.deepLinkState.collectAsStateWithLifecycle()
+                        Box(Modifier.fillMaxSize()) {
+                            NavigationHost(
+                                router = router,
+                                startScreen = resolvedStartDestination,
+                                onNavigationChanged = gateViewModel::onNavigationChanged,
+                            )
+                            if (linkState == DeepLinkState.PROCESSING) {
+                                LinearProgressIndicator(Modifier.statusBarsPadding().fillMaxWidth())
+                            }
+                        }
                     }
                 } else {
                     LocalNetworkPermissionContent(onOpenSettings = ::openAppSettings)

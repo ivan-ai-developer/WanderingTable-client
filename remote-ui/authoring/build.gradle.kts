@@ -8,6 +8,7 @@ android {
 }
 
 dependencies {
+    api(project(":core:deeplink"))
     implementation(project(":core:domain"))
     api(libs.androidx.compose.remote.creation)
     implementation(libs.androidx.compose.remote.preview)

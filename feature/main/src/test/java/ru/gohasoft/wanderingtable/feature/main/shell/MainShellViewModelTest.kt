@@ -20,6 +20,7 @@ import ru.gohasoft.wanderingtable.core.domain.model.notification.Notification
 import ru.gohasoft.wanderingtable.core.domain.model.notification.NotificationType
 import ru.gohasoft.wanderingtable.core.domain.model.user.Role
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.Forward
+import ru.gohasoft.wanderingtable.feature.main.deeplink.HomeTabRequests
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeDeviceRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeNotificationRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakePushTokenProvider
@@ -168,6 +169,18 @@ class MainShellViewModelTest {
         assertThat(deviceRepository.registeredTokens).containsExactly()
     }
 
+    private val homeRequests = HomeTabRequests()
+
+    @Test
+    fun `unavailable link selects home even when another tab and sheet are active`() = runTest {
+        val vm = createViewModel()
+        vm.onEvent(MainShellEvent.OnNavItemSelected(MainTab.PROFILE.navIndex))
+        vm.onEvent(MainShellEvent.OnNavItemSelected(MainTab.CREATE_NAV_INDEX))
+        homeRequests.selectHome()
+        assertThat(vm.state.value.tab).isEqualTo(MainTab.HOME)
+        assertThat(vm.state.value.isCreateSheetVisible).isFalse()
+    }
+
     private fun createViewModel(
         savedStateHandle: SavedStateHandle = SavedStateHandle(),
         pushToken: String? = "fcm-token",
@@ -178,5 +191,6 @@ class MainShellViewModelTest {
         notificationRepository = notificationRepository,
         deviceRepository = deviceRepository,
         pushTokenProvider = FakePushTokenProvider(pushToken),
+        homeTabRequests = homeRequests,
     )
 }

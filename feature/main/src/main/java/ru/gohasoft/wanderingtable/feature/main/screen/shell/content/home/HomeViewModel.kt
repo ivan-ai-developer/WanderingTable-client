@@ -38,6 +38,7 @@ import ru.gohasoft.wanderingtable.feature.main.mapper.byId
 import ru.gohasoft.wanderingtable.feature.main.mapper.toGameEventUi
 import ru.gohasoft.wanderingtable.feature.main.mapper.toLoadError
 import ru.gohasoft.wanderingtable.feature.main.mapper.toNewsItemUi
+import ru.gohasoft.wanderingtable.feature.main.components.NewsDocumentState
 import ru.gohasoft.wanderingtable.feature.main.screen.newsdetail.NewsDetailScreen
 
 /**
@@ -65,9 +66,9 @@ internal class HomeViewModel @Inject constructor(
      *  stacking a second one on top of it. */
     private var loadJob: Job? = null
     private val newsRequest = MutableStateFlow(NewsRequest(0))
-    private val documents = NewsCardDocuments(viewModelScope, remoteUiRepository) { variant, source ->
+    private val documents = NewsCardDocuments(viewModelScope, remoteUiRepository) { variant, document ->
         _state.update { current ->
-            val cards = if (source == null) current.cards - variant else current.cards + (variant to source)
+            val cards = if (document == null) current.cards - variant else current.cards + (variant to document)
             current.copy(cards = cards)
         }
     }
@@ -107,7 +108,7 @@ internal class HomeViewModel @Inject constructor(
     private fun load(refresh: Boolean = false) {
         loadJob?.cancel()
         if (refresh) {
-            _state.update { it.copy(cards = emptyMap()) }
+            _state.update { state -> state.copy(cards = state.cards.filterValues { it is NewsDocumentState.Ready }) }
             documents.refresh()
         }
         newsRequest.value = NewsRequest(0)

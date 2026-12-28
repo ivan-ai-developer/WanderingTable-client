@@ -44,8 +44,9 @@ internal class OfflineFirstNewsRepository @Inject constructor(
     }
 
     /** Looking up a single post must leave the loaded pages and their order intact. */
-    override fun getNewsItem(newsId: String): Flow<Result<NewsItem>> = ResultFlow.offlineFirst(
+    override fun getNewsItem(newsId: String, forceRefresh: Boolean): Flow<Result<NewsItem>> = ResultFlow.offlineFirst(
         query = { localDataSource.getNewsItem(newsId) },
+        shouldFetch = { forceRefresh || it == null },
         fetch = {
             val page = (localDataSource.newsPosition(newsId) ?: 0) / NEWS_PAGE_SIZE
             remoteDataSource.findNewsItem(newsId, page)?.toNewsItem()

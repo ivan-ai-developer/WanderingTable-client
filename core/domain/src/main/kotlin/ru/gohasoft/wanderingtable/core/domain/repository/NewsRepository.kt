@@ -14,7 +14,7 @@ interface NewsRepository {
      * A single post. The server exposes no per-post endpoint, so this reads the feed and picks
      * the match — it fails with `NotFound` when the id is not in it.
      */
-    fun getNewsItem(newsId: String): Flow<Result<NewsItem>>
+    fun getNewsItem(newsId: String, forceRefresh: Boolean = true): Flow<Result<NewsItem>>
 
     /** A null [newsId] creates a post. Omit both image options to keep the current cover. */
     fun postNews(

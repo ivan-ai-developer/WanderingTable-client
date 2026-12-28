@@ -336,4 +336,6 @@
     <string name="about_app_icon">Иконка приложения «Кочующий стол»</string>
     <string name="about_app_version">версия %1$s</string>
     <string name="about_app_description">«Кочующий стол» — приложение для участников клуба настольных игр. Находите соперников, организуйте партии и следите за новостями клуба.</string>
+    <string name="link_news_deleted">Новость уже была удалена.</string>
+    <string name="link_event_missing">Встреча больше недоступна.</string>
 </resources>

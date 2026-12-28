@@ -3,7 +3,7 @@ package ru.gohasoft.wanderingtable.feature.main.screen.shell.content.home
 import androidx.compose.runtime.Stable
 import ru.gohasoft.wanderingtable.core.domain.model.remoteui.RemoteUiVariant
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource
-import ru.gohasoft.wanderingtable.core.remotecompose.RemoteDocumentSource
+import ru.gohasoft.wanderingtable.feature.main.components.NewsDocumentState
 import ru.gohasoft.wanderingtable.feature.main.model.GameEventUi
 import ru.gohasoft.wanderingtable.feature.main.model.NewsItemUi
 
@@ -14,7 +14,7 @@ internal data class HomeState(
     /** The soonest planned play the user is in, or null when they have none coming up. */
     val nextGame: GameEventUi? = null,
     val news: List<NewsItemUi> = emptyList(),
-    val cards: Map<RemoteUiVariant, RemoteDocumentSource> = emptyMap(),
+    val cards: Map<RemoteUiVariant, NewsDocumentState> = emptyMap(),
     val showAllNews: Boolean = false,
     val nextNewsPage: Int? = null,
     val isLoadingMore: Boolean = false,

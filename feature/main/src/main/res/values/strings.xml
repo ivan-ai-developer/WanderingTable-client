@@ -334,4 +334,6 @@
     <string name="about_app_icon">Wandering Table app icon</string>
     <string name="about_app_version">Version %1$s</string>
     <string name="about_app_description">Wandering Table brings board game club members together. Find opponents, host a game and catch up on club news.</string>
+    <string name="link_news_deleted">This news post has been deleted.</string>
+    <string name="link_event_missing">This event is no longer available.</string>
 </resources>

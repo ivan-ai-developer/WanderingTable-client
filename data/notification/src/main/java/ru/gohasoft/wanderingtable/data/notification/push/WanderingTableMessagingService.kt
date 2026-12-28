@@ -24,7 +24,7 @@ import ru.gohasoft.wanderingtable.core.domain.firstSuccessOrErrorData
 import ru.gohasoft.wanderingtable.core.domain.model.notification.Notification
 import ru.gohasoft.wanderingtable.core.domain.model.notification.NotificationSettings
 import ru.gohasoft.wanderingtable.core.domain.model.notification.NotificationType
-import ru.gohasoft.wanderingtable.core.domain.model.notification.NotificationTarget
+import ru.gohasoft.wanderingtable.data.notification.mapper.notificationLink
 import ru.gohasoft.wanderingtable.core.domain.repository.DeviceRepository
 import ru.gohasoft.wanderingtable.core.domain.repository.NotificationRepository
 import ru.gohasoft.wanderingtable.core.domain.repository.NotificationSettingsRepository
@@ -105,7 +105,7 @@ internal class WanderingTableMessagingService : FirebaseMessagingService() {
             createdAt = Instant.now(),
             isRead = false,
             type = type,
-            target = NotificationTarget.fromIds(type, data["noteId"], data["eventId"]),
+            deepLink = notificationLink(type, data["noteId"], data["eventId"], data["deepLink"]),
         )
     }
 

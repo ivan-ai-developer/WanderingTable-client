@@ -1,5 +1,8 @@
 package ru.gohasoft.wanderingtable.core.domain.model.remoteui
 
+import ru.gohasoft.wanderingtable.core.deeplink.DeepLink
+import ru.gohasoft.wanderingtable.core.deeplink.DeepLinkCodec
+
 /** Wire IDs are stable across app and document releases. Never interpret metadata as an Intent. */
 sealed class RemoteAction(val id: Int, val metadata: String) {
     data class Dial(val number: String) : RemoteAction(DIAL, number) {
@@ -10,15 +13,19 @@ sealed class RemoteAction(val id: Int, val metadata: String) {
         init { require(isRemoteUrl(url)) }
     }
 
+    data class Navigate(val deepLink: DeepLink) : RemoteAction(NAVIGATE, DeepLinkCodec.encode(deepLink))
+
     companion object {
         private const val DIAL = 1
         private const val OPEN_URL = 2
+        private const val NAVIGATE = 3
 
         fun decode(id: Int, metadata: String?): RemoteAction? {
             if (metadata == null) return null
             return when (id) {
                 DIAL -> metadata.takeIf(::isRemoteDialNumber)?.let(::Dial)
                 OPEN_URL -> metadata.takeIf(::isRemoteUrl)?.let(::OpenUrl)
+                NAVIGATE -> DeepLinkCodec.decode(metadata)?.let(::Navigate)
                 else -> null
             }
         }

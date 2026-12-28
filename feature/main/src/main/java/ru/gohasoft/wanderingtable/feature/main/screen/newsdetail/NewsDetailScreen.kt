@@ -1,15 +1,5 @@
 package ru.gohasoft.wanderingtable.feature.main.screen.newsdetail
 
-import ru.gohasoft.wanderingtable.core.domain.model.remoteui.RemoteUiVariant
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.key
-import androidx.compose.runtime.produceState
-import androidx.compose.ui.platform.LocalConfiguration
-import ru.gohasoft.wanderingtable.core.remotecompose.RemoteDocument
-import ru.gohasoft.wanderingtable.core.remotecompose.RemoteUiPlayer
-import ru.gohasoft.wanderingtable.core.remotecompose.rememberRemoteActionHandler
-
 import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -27,18 +17,25 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.dropUnlessResumed
 import kotlinx.serialization.Serializable
 import ru.gohasoft.wanderingtable.core.presentation.navigation.screen.compose.ComposableScreen
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.getText
 import ru.gohasoft.wanderingtable.core.presentation.viewmodel.MviContent
+import ru.gohasoft.wanderingtable.core.remotecompose.RemoteActionHandler
+import ru.gohasoft.wanderingtable.core.remotecompose.RemoteDocument
+import ru.gohasoft.wanderingtable.core.remotecompose.RemoteUiPlayer
+import ru.gohasoft.wanderingtable.core.remotecompose.rememberRemoteActionHandler
 import ru.gohasoft.wanderingtable.core.uikit.components.appbar.BackTopBar
 import ru.gohasoft.wanderingtable.core.uikit.components.state.LoadingState
 import ru.gohasoft.wanderingtable.core.uikit.components.state.MessageState
@@ -46,11 +43,16 @@ import ru.gohasoft.wanderingtable.core.uikit.theme.WanderingTableSpacing
 import ru.gohasoft.wanderingtable.core.uikit.theme.WanderingTableTheme
 import ru.gohasoft.wanderingtable.core.uikit.theme.extendedColors
 import ru.gohasoft.wanderingtable.feature.main.R
+import ru.gohasoft.wanderingtable.feature.main.components.NewsDocumentContent
 import ru.gohasoft.wanderingtable.feature.main.components.NewsImage
+import ru.gohasoft.wanderingtable.feature.main.components.newsVariant
 import ru.gohasoft.wanderingtable.feature.main.model.NewsItemUi
 
 @Serializable
-internal data class NewsDetailScreen(val newsId: String) : ComposableScreen() {
+internal data class NewsDetailScreen(
+    val newsId: String,
+    val forceRefresh: Boolean = true,
+) : ComposableScreen() {
 
     @Composable
     override fun Content() {
@@ -106,24 +108,34 @@ internal fun NewsDetailContent(
             )
 
             else -> {
-                val id = news.detailDocumentId
-                val variant = if (id.isNullOrBlank() || id == RemoteUiVariant.SUPPORT) null else {
-                    RemoteUiVariant(id, LocalConfiguration.current.locales[0].toLanguageTag(), isSystemInDarkTheme())
-                }
+                val variant = newsVariant(news.detailDocumentId)
                 LaunchedEffect(variant) { variant?.let { onEvent(NewsDetailEvent.OnVariant(it)) } }
-                val document = state.source?.takeIf { variant != null && state.variant == variant }?.let { source ->
-                    key(source) {
-                        produceState<RemoteDocument?>(null, source) { value = source.newDocument() }.value
-                    }
-                }
-                NewsDetailBody(news, document)
+                NewsDocumentContent(
+                    variant = variant,
+                    state = state.document.takeIf { state.variant == variant },
+                    loading = { LoadingState() },
+                    fallback = { NewsDetailBody(news, null) },
+                    remote = { document ->
+                        val lifecycle = LocalLifecycleOwner.current.lifecycle
+                        val actions = rememberRemoteActionHandler { link ->
+                            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                                onEvent(NewsDetailEvent.OnNavigate(link))
+                            }
+                        }
+                        NewsDetailBody(news, document, actions)
+                    },
+                )
             }
         }
     }
 }
 
 @Composable
-private fun NewsDetailBody(news: NewsItemUi, document: RemoteDocument?) {
+private fun NewsDetailBody(
+    news: NewsItemUi,
+    document: RemoteDocument?,
+    actions: RemoteActionHandler? = null,
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -135,7 +147,7 @@ private fun NewsDetailBody(news: NewsItemUi, document: RemoteDocument?) {
             RemoteUiPlayer(
                 document = document,
                 modifier = Modifier.fillMaxWidth(),
-                actionHandler = rememberRemoteActionHandler(),
+                actionHandler = actions,
             )
             return@Column
         }
