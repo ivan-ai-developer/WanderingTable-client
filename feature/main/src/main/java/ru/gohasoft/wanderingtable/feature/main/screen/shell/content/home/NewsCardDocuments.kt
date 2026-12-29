@@ -3,8 +3,8 @@ package ru.gohasoft.wanderingtable.feature.main.screen.shell.content.home
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import ru.gohasoft.wanderingtable.core.domain.model.remoteui.RemoteUiVariant
-import ru.gohasoft.wanderingtable.core.domain.repository.RemoteUiRepository
+import ru.gohasoft.wanderingtable.domain.remoteui.model.RemoteUiVariant
+import ru.gohasoft.wanderingtable.domain.remoteui.repository.RemoteUiRepository
 import ru.gohasoft.wanderingtable.core.remotecompose.RemoteDocumentSource
 import ru.gohasoft.wanderingtable.feature.main.components.NewsDocumentState
 import ru.gohasoft.wanderingtable.feature.main.components.toNewsDocumentState

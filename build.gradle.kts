@@ -9,3 +9,5 @@ plugins {
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.hilt) apply false
 }
+
+apply(from = "gradle/boundaries.gradle.kts")

@@ -2,11 +2,11 @@ package ru.gohasoft.wanderingtable.feature.main.fake
 
 import java.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import ru.gohasoft.wanderingtable.core.domain.Result
-import ru.gohasoft.wanderingtable.core.domain.model.event.ClubTable
-import ru.gohasoft.wanderingtable.core.domain.repository.ClubTableRepository
+import ru.gohasoft.wanderingtable.domain.game.model.table.ClubTable
+import ru.gohasoft.wanderingtable.domain.game.repository.table.ClubTableRepository
 
 internal class FakeClubTableRepository : ClubTableRepository {
     var tables = listOf(ClubTable("a", "A", "Window"), ClubTable("b", "B", "Door"))

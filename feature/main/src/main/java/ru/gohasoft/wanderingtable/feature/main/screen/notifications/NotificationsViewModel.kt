@@ -9,9 +9,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import ru.gohasoft.wanderingtable.core.domain.model.notification.NotificationOpenRequest
-import ru.gohasoft.wanderingtable.core.domain.model.notification.Notification
-import ru.gohasoft.wanderingtable.core.domain.repository.NotificationRepository
+import ru.gohasoft.wanderingtable.domain.notification.model.NotificationOpenRequest
+import ru.gohasoft.wanderingtable.domain.notification.model.Notification
+import ru.gohasoft.wanderingtable.domain.notification.repository.NotificationRepository
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.Back
 import ru.gohasoft.wanderingtable.core.presentation.navigation.router.Router
 import ru.gohasoft.wanderingtable.core.presentation.viewmodel.MviViewModel

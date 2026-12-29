@@ -14,8 +14,8 @@ import ru.gohasoft.wanderingtable.core.domain.exception.LocalException
 import ru.gohasoft.wanderingtable.core.domain.exception.NetworkException
 import ru.gohasoft.wanderingtable.core.domain.firstSuccessOrErrorResult
 import ru.gohasoft.wanderingtable.core.domain.orUnknownErrorResult
-import ru.gohasoft.wanderingtable.core.domain.repository.AuthRepository
-import ru.gohasoft.wanderingtable.core.domain.repository.UserRepository
+import ru.gohasoft.wanderingtable.domain.auth.repository.AuthRepository
+import ru.gohasoft.wanderingtable.domain.user.repository.UserRepository
 import ru.gohasoft.wanderingtable.core.presentation.navigation.AppEntryScreens
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.Back
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.NewRoot

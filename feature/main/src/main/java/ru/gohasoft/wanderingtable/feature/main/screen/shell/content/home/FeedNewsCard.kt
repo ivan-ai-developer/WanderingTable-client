@@ -19,7 +19,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import ru.gohasoft.wanderingtable.core.domain.model.remoteui.RemoteUiVariant
+import ru.gohasoft.wanderingtable.domain.remoteui.model.RemoteUiVariant
 import ru.gohasoft.wanderingtable.core.remotecompose.RemoteUiPlayer
 import ru.gohasoft.wanderingtable.core.uikit.components.card.NewsCard
 import ru.gohasoft.wanderingtable.core.uikit.theme.WanderingTableRadius

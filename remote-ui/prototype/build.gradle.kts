@@ -45,6 +45,9 @@ tasks.matching { it.name == "mergeDebugAndroidTestAssets" }.configureEach {
 }
 
 dependencies {
+    androidTestImplementation(project(":domain:remote-ui"))
+    testImplementation(project(":core:deeplink"))
+    androidTestImplementation(project(":core:deeplink"))
     implementation(project(":core:uikit"))
     implementation(project(":remote-ui:content"))
     implementation(libs.androidx.compose.remote.preview)

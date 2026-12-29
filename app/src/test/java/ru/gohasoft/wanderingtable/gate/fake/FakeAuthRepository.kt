@@ -4,9 +4,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import ru.gohasoft.wanderingtable.core.domain.Result
-import ru.gohasoft.wanderingtable.core.domain.model.Session
-import ru.gohasoft.wanderingtable.core.domain.model.user.User
-import ru.gohasoft.wanderingtable.core.domain.repository.AuthRepository
+import ru.gohasoft.wanderingtable.domain.auth.model.Session
+import ru.gohasoft.wanderingtable.domain.user.model.User
+import ru.gohasoft.wanderingtable.domain.auth.repository.AuthRepository
 
 internal class FakeAuthRepository : AuthRepository {
 

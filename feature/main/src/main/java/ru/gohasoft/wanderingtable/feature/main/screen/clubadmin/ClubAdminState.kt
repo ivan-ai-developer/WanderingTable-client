@@ -1,6 +1,6 @@
 package ru.gohasoft.wanderingtable.feature.main.screen.clubadmin
 
-import ru.gohasoft.wanderingtable.core.domain.model.user.Role
+import ru.gohasoft.wanderingtable.domain.user.model.Role
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource
 
 internal data class ClubAdminState(

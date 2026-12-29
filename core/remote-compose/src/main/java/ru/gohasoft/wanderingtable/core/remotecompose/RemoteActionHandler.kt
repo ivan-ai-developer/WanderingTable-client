@@ -10,7 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import ru.gohasoft.wanderingtable.core.deeplink.DeepLink
-import ru.gohasoft.wanderingtable.core.domain.model.remoteui.RemoteAction
+import ru.gohasoft.wanderingtable.domain.remoteui.model.RemoteAction
 
 fun interface RemoteActionHandler {
     fun handle(action: RemoteAction)

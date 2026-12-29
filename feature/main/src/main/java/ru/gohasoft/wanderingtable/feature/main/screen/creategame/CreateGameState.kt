@@ -1,7 +1,7 @@
 package ru.gohasoft.wanderingtable.feature.main.screen.creategame
 
-import ru.gohasoft.wanderingtable.core.domain.model.game.GameResultType
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource
+import ru.gohasoft.wanderingtable.domain.game.model.catalog.GameResultType
 
 /**
  * The "Add a game" form.

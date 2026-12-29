@@ -10,6 +10,13 @@ android {
 }
 
 dependencies {
+    implementation(project(":domain:remote-ui"))
+    implementation(project(":domain:news"))
+    implementation(project(":domain:game"))
+    implementation(project(":domain:auth"))
+    implementation(project(":domain:user"))
+    implementation(project(":core:deeplink"))
+    implementation(project(":domain:notification"))
     implementation(project(":core:domain"))
     implementation(project(":core:presentation"))
     implementation(project(":core:remote-compose"))

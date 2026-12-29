@@ -18,10 +18,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import ru.gohasoft.wanderingtable.core.domain.model.event.PlayerOutcome
-import ru.gohasoft.wanderingtable.core.domain.model.game.GameResultType
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.getText
 import ru.gohasoft.wanderingtable.core.uikit.theme.WanderingTableSpacing
+import ru.gohasoft.wanderingtable.domain.game.model.catalog.GameResultType
+import ru.gohasoft.wanderingtable.domain.game.model.event.PlayerOutcome
 import ru.gohasoft.wanderingtable.feature.main.R
 
 @Composable

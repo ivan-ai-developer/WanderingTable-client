@@ -14,13 +14,6 @@ import kotlinx.coroutines.launch
 import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.domain.firstSuccessOrErrorData
 import ru.gohasoft.wanderingtable.core.domain.firstSuccessOrErrorResult
-import ru.gohasoft.wanderingtable.core.domain.model.event.GameEvent
-import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventStatus
-import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventType
-import ru.gohasoft.wanderingtable.core.domain.model.game.Game
-import ru.gohasoft.wanderingtable.core.domain.repository.AuthRepository
-import ru.gohasoft.wanderingtable.core.domain.repository.GameEventRepository
-import ru.gohasoft.wanderingtable.core.domain.repository.GameRepository
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.Forward
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.ShowSnackbar
 import ru.gohasoft.wanderingtable.core.presentation.navigation.router.Router
@@ -28,16 +21,23 @@ import ru.gohasoft.wanderingtable.core.presentation.utils.SnackbarScreenConfig
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource.StringResource
 import ru.gohasoft.wanderingtable.core.presentation.viewmodel.MviViewModel
+import ru.gohasoft.wanderingtable.domain.auth.repository.AuthRepository
+import ru.gohasoft.wanderingtable.domain.game.model.catalog.Game
+import ru.gohasoft.wanderingtable.domain.game.model.event.GameEvent
+import ru.gohasoft.wanderingtable.domain.game.model.event.GameEventStatus
+import ru.gohasoft.wanderingtable.domain.game.model.event.GameEventType
+import ru.gohasoft.wanderingtable.domain.game.repository.catalog.GameRepository
+import ru.gohasoft.wanderingtable.domain.game.repository.event.GameEventRepository
 import ru.gohasoft.wanderingtable.feature.main.R
+import ru.gohasoft.wanderingtable.feature.main.mapper.byId
+import ru.gohasoft.wanderingtable.feature.main.mapper.toGameEventUi
+import ru.gohasoft.wanderingtable.feature.main.mapper.toJoinError
+import ru.gohasoft.wanderingtable.feature.main.mapper.toLoadError
 import ru.gohasoft.wanderingtable.feature.main.screen.gamedetail.GameDetailScreen
 import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.games.GamesEvent.OnFilterSelected
 import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.games.GamesEvent.OnGameClick
 import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.games.GamesEvent.OnJoinClick
 import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.games.GamesEvent.OnRetryClick
-import ru.gohasoft.wanderingtable.feature.main.mapper.byId
-import ru.gohasoft.wanderingtable.feature.main.mapper.toGameEventUi
-import ru.gohasoft.wanderingtable.feature.main.mapper.toJoinError
-import ru.gohasoft.wanderingtable.feature.main.mapper.toLoadError
 
 /**
  * The club schedule, narrowed to ordinary plays: tournaments have their own lifecycle and no

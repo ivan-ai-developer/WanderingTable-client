@@ -24,7 +24,7 @@ internal fun AppException.toFieldError(): TextResource = when (this) {
     else -> StringResource(R.string.auth_error_generic)
 }
 
-/** Maps a failed [ru.gohasoft.wanderingtable.core.domain.repository.AuthRepository.logIn] error to an inline message. */
+/** Maps a failed [ru.gohasoft.wanderingtable.domain.auth.repository.AuthRepository.logIn] error to an inline message. */
 internal fun AppException.toLoginFieldError(): TextResource = when (this) {
     is NetworkException.Unauthorized -> StringResource(R.string.auth_error_login_invalid_credentials)
     is NetworkException.BadRequest -> StringResource(R.string.auth_error_bad_request)
@@ -32,7 +32,7 @@ internal fun AppException.toLoginFieldError(): TextResource = when (this) {
     else -> StringResource(R.string.auth_error_generic)
 }
 
-/** Maps a failed [ru.gohasoft.wanderingtable.core.domain.repository.AuthRepository.signUp] error to an inline message. */
+/** Maps a failed [ru.gohasoft.wanderingtable.domain.auth.repository.AuthRepository.signUp] error to an inline message. */
 internal fun AppException.toSignUpFieldError(): TextResource = when (this) {
     is NetworkException.Conflict -> StringResource(R.string.auth_error_signup_email_taken)
     is NetworkException.BadRequest -> StringResource(R.string.auth_error_bad_request)
@@ -41,7 +41,7 @@ internal fun AppException.toSignUpFieldError(): TextResource = when (this) {
 }
 
 /**
- * Maps a failed [ru.gohasoft.wanderingtable.core.domain.repository.AuthRepository.requestPasswordReset]
+ * Maps a failed [ru.gohasoft.wanderingtable.domain.auth.repository.AuthRepository.requestPasswordReset]
  * error to an inline message. There is no "unknown email" branch on purpose: the server answers 204
  * for an unregistered address, so this screen can never learn — or reveal — that an account is missing.
  */
@@ -53,7 +53,7 @@ internal fun AppException.toPasswordResetFieldError(): TextResource = when (this
 }
 
 /**
- * Maps a failed [ru.gohasoft.wanderingtable.core.domain.repository.AuthRepository.verifyPasswordResetCode]
+ * Maps a failed [ru.gohasoft.wanderingtable.domain.auth.repository.AuthRepository.verifyPasswordResetCode]
  * error to an inline message. The 401 covers wrong, expired and already-spent codes alike — the server
  * does not distinguish them, and the code is spent by the attempt either way, so the message says to
  * ask for a new one.
@@ -67,7 +67,7 @@ internal fun AppException.toResetCodeFieldError(): TextResource = when (this) {
 }
 
 /**
- * Maps a failed [ru.gohasoft.wanderingtable.core.domain.repository.AuthRepository.resetPassword]
+ * Maps a failed [ru.gohasoft.wanderingtable.domain.auth.repository.AuthRepository.resetPassword]
  * error to an inline message. A 401 here means the reset token expired or was already used, which
  * only the whole flow can fix; a 400 means the password itself was rejected by the server's rules.
  */

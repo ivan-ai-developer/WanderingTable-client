@@ -1,5 +1,8 @@
 package ru.gohasoft.wanderingtable.data.notification.di
 
+import androidx.room.Room
+import ru.gohasoft.wanderingtable.data.notification.local.NotificationDatabase
+import ru.gohasoft.wanderingtable.data.notification.local.NotificationDao
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
@@ -29,6 +32,14 @@ internal object NotificationStorageModule {
     fun provideNotificationDataStore(@ApplicationContext context: Context): DataStore<Preferences> =
         PreferenceDataStoreFactory.create {
             // Keep the existing file so updates retain the feed and preferences.
-            context.preferencesDataStoreFile("main_prefs")
+            context.preferencesDataStoreFile("notification_settings")
         }
+
+    @Provides
+    @Singleton
+    fun database(@ApplicationContext context: Context): NotificationDatabase =
+        Room.databaseBuilder(context, NotificationDatabase::class.java, "notification.db").build()
+
+    @Provides
+    fun notifications(database: NotificationDatabase): NotificationDao = database.notifications()
 }

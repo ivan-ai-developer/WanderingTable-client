@@ -4,11 +4,11 @@ import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import ru.gohasoft.wanderingtable.core.domain.Result
-import ru.gohasoft.wanderingtable.core.domain.model.event.GameEvent
-import ru.gohasoft.wanderingtable.core.domain.model.event.GameHistoryPage
-import ru.gohasoft.wanderingtable.core.domain.model.event.PlayerResult
-import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventStatus
-import ru.gohasoft.wanderingtable.core.domain.repository.GameEventRepository
+import ru.gohasoft.wanderingtable.domain.game.model.event.GameEvent
+import ru.gohasoft.wanderingtable.domain.game.model.event.GameEventStatus
+import ru.gohasoft.wanderingtable.domain.game.model.event.PlayerResult
+import ru.gohasoft.wanderingtable.domain.game.model.history.GameHistoryPage
+import ru.gohasoft.wanderingtable.domain.game.repository.event.GameEventRepository
 
 internal class FakeGameEventRepository : GameEventRepository {
 

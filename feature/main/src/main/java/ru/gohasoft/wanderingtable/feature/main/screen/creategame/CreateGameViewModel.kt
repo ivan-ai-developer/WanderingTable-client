@@ -11,15 +11,16 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.domain.firstSuccessOrErrorResult
-import ru.gohasoft.wanderingtable.core.domain.model.game.GameResultType
-import ru.gohasoft.wanderingtable.core.domain.repository.GameRepository
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.Back
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.ShowSnackbar
 import ru.gohasoft.wanderingtable.core.presentation.navigation.router.Router
 import ru.gohasoft.wanderingtable.core.presentation.utils.SnackbarScreenConfig
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource.StringResource
 import ru.gohasoft.wanderingtable.core.presentation.viewmodel.MviViewModel
+import ru.gohasoft.wanderingtable.domain.game.model.catalog.GameResultType
+import ru.gohasoft.wanderingtable.domain.game.repository.catalog.GameRepository
 import ru.gohasoft.wanderingtable.feature.main.R
+import ru.gohasoft.wanderingtable.feature.main.mapper.toCreateGameError
 import ru.gohasoft.wanderingtable.feature.main.screen.creategame.CreateGameEvent.OnBackClick
 import ru.gohasoft.wanderingtable.feature.main.screen.creategame.CreateGameEvent.OnDescriptionChanged
 import ru.gohasoft.wanderingtable.feature.main.screen.creategame.CreateGameEvent.OnMaxPlayersDecrement
@@ -31,7 +32,6 @@ import ru.gohasoft.wanderingtable.feature.main.screen.creategame.CreateGameEvent
 import ru.gohasoft.wanderingtable.feature.main.screen.creategame.CreateGameEvent.OnSubmitClick
 import ru.gohasoft.wanderingtable.feature.main.screen.creategame.CreateGameState.Companion.MAX_PLAYERS_LIMIT
 import ru.gohasoft.wanderingtable.feature.main.screen.creategame.CreateGameState.Companion.MIN_PLAYERS_LIMIT
-import ru.gohasoft.wanderingtable.feature.main.mapper.toCreateGameError
 
 /**
  * Adds a game to the club catalogue.

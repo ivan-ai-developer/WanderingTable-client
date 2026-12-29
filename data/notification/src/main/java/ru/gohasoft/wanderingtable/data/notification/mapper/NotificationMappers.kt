@@ -1,9 +1,9 @@
 package ru.gohasoft.wanderingtable.data.notification.mapper
 
 import java.time.Instant
-import ru.gohasoft.wanderingtable.core.domain.model.notification.Notification
-import ru.gohasoft.wanderingtable.core.domain.model.notification.NotificationSettings
-import ru.gohasoft.wanderingtable.core.domain.model.notification.NotificationType
+import ru.gohasoft.wanderingtable.domain.notification.model.Notification
+import ru.gohasoft.wanderingtable.domain.notification.model.NotificationSettings
+import ru.gohasoft.wanderingtable.domain.notification.model.NotificationType
 import ru.gohasoft.wanderingtable.core.deeplink.DeepLinkCodec
 import ru.gohasoft.wanderingtable.data.notification.local.dbo.NotificationDbo
 import ru.gohasoft.wanderingtable.data.notification.local.dbo.NotificationSettingsDbo
@@ -18,7 +18,7 @@ internal fun NotificationDbo.toNotification(): Notification {
         createdAt = Instant.ofEpochMilli(createdAtEpochMillis),
         isRead = isRead,
         type = notificationType,
-        deepLink = notificationLink(notificationType, noteId, eventId, deepLink),
+        deepLink = deepLink?.let(DeepLinkCodec::decode),
     )
 }
 
@@ -37,8 +37,8 @@ internal fun NotificationSettingsDbo.toSettings(): NotificationSettings = Notifi
     opponentsMatch = opponentsMatch,
     clubNews = clubNews,
     gameReminders = gameReminders,
-    watchedGameIds = watchedGameIds.toSet(),
-    mutedGameIds = mutedGameIds.toSet(),
+    watchedGameIds = watchedGameIds,
+    mutedGameIds = mutedGameIds,
 )
 
 internal fun NotificationSettings.toDbo(): NotificationSettingsDbo = NotificationSettingsDbo(
@@ -46,6 +46,6 @@ internal fun NotificationSettings.toDbo(): NotificationSettingsDbo = Notificatio
     opponentsMatch = opponentsMatch,
     clubNews = clubNews,
     gameReminders = gameReminders,
-    watchedGameIds = watchedGameIds.toList(),
-    mutedGameIds = mutedGameIds.toList(),
+    watchedGameIds = watchedGameIds,
+    mutedGameIds = mutedGameIds,
 )

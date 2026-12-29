@@ -13,11 +13,11 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.gohasoft.wanderingtable.core.domain.Result
-import ru.gohasoft.wanderingtable.core.domain.model.remoteui.RemoteUiVariant
-import ru.gohasoft.wanderingtable.core.domain.model.user.Role
-import ru.gohasoft.wanderingtable.core.domain.repository.AuthRepository
-import ru.gohasoft.wanderingtable.core.domain.repository.NewsRepository
-import ru.gohasoft.wanderingtable.core.domain.repository.RemoteUiRepository
+import ru.gohasoft.wanderingtable.domain.remoteui.model.RemoteUiVariant
+import ru.gohasoft.wanderingtable.domain.user.model.Role
+import ru.gohasoft.wanderingtable.domain.auth.repository.AuthRepository
+import ru.gohasoft.wanderingtable.domain.news.repository.NewsRepository
+import ru.gohasoft.wanderingtable.domain.remoteui.repository.RemoteUiRepository
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.Back
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.Forward
 import ru.gohasoft.wanderingtable.core.presentation.navigation.deeplink.DeepLinkManager

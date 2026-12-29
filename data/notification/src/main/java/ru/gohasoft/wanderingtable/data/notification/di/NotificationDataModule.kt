@@ -6,15 +6,15 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import ru.gohasoft.wanderingtable.core.data.cache.CacheCleaner
-import ru.gohasoft.wanderingtable.core.domain.push.NotificationChannelProvider
-import ru.gohasoft.wanderingtable.core.domain.push.PushTokenProvider
-import ru.gohasoft.wanderingtable.core.domain.repository.DeviceRepository
-import ru.gohasoft.wanderingtable.core.domain.repository.NotificationRepository
-import ru.gohasoft.wanderingtable.core.domain.repository.NotificationSettingsRepository
+import ru.gohasoft.wanderingtable.domain.notification.push.NotificationChannelProvider
+import ru.gohasoft.wanderingtable.domain.notification.push.PushTokenProvider
+import ru.gohasoft.wanderingtable.domain.notification.repository.DeviceRepository
+import ru.gohasoft.wanderingtable.domain.notification.repository.NotificationRepository
+import ru.gohasoft.wanderingtable.domain.notification.repository.NotificationSettingsRepository
 import ru.gohasoft.wanderingtable.data.notification.local.LocalDataSource
 import ru.gohasoft.wanderingtable.data.notification.push.AndroidNotificationChannelProvider
 import ru.gohasoft.wanderingtable.data.notification.push.FirebasePushTokenProvider
-import ru.gohasoft.wanderingtable.data.notification.repository.DataStoreNotificationRepository
+import ru.gohasoft.wanderingtable.data.notification.repository.RoomNotificationRepository
 import ru.gohasoft.wanderingtable.data.notification.repository.DataStoreNotificationSettingsRepository
 import ru.gohasoft.wanderingtable.data.notification.repository.NetworkDeviceRepository
 
@@ -30,7 +30,7 @@ internal interface NotificationDataModule {
     fun bindDeviceRepository(impl: NetworkDeviceRepository): DeviceRepository
 
     @Binds
-    fun bindNotificationRepository(impl: DataStoreNotificationRepository): NotificationRepository
+    fun bindNotificationRepository(impl: RoomNotificationRepository): NotificationRepository
 
     @Binds
     fun bindNotificationSettingsRepository(

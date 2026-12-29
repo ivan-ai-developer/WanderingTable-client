@@ -3,21 +3,14 @@ package ru.gohasoft.wanderingtable.remoteui.prototype
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.remote.creation.compose.layout.RemoteText
 import androidx.compose.remote.creation.compose.modifier.RemoteModifier
 import androidx.compose.remote.creation.compose.modifier.clickable
 import androidx.compose.remote.creation.compose.state.rs
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
-import org.junit.Assert.assertEquals
-import ru.gohasoft.wanderingtable.core.domain.model.remoteui.RemoteAction
-import ru.gohasoft.wanderingtable.remoteui.authoring.captureNewsDetail
-import ru.gohasoft.wanderingtable.remoteui.authoring.captureScreen
-import ru.gohasoft.wanderingtable.remoteui.authoring.openUrl
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
@@ -31,17 +24,24 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import ru.gohasoft.wanderingtable.core.remotecompose.RemoteDocument
 import ru.gohasoft.wanderingtable.core.remotecompose.RemoteUiPlayer
+import ru.gohasoft.wanderingtable.domain.remoteui.model.RemoteAction
 import ru.gohasoft.wanderingtable.remoteui.authoring.NewsPreview
 import ru.gohasoft.wanderingtable.remoteui.authoring.captureNews
+import ru.gohasoft.wanderingtable.remoteui.authoring.captureNewsDetail
+import ru.gohasoft.wanderingtable.remoteui.authoring.captureScreen
+import ru.gohasoft.wanderingtable.remoteui.authoring.openUrl
 import ru.gohasoft.wanderingtable.remoteui.content.R
 import ru.gohasoft.wanderingtable.remoteui.content.summerTournament
 
@@ -72,7 +72,7 @@ class TournamentPlayerTest {
         }
         compose.onNodeWithText(app.getString(R.string.summer_call)).performScrollTo().performClick()
         compose.runOnIdle {
-            assertEquals(listOf(RemoteAction.Dial("+79108202600")), actions)
+            assertEquals(listOf(RemoteAction.Dial("+73228882208")), actions)
             current.value = requireNotNull(RemoteDocument.decode(url))
         }
         compose.onNodeWithText(link).performScrollTo().performClick()

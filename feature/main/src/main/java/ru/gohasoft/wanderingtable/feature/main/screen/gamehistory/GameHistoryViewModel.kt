@@ -12,12 +12,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.domain.firstSuccessOrErrorResult
-import ru.gohasoft.wanderingtable.core.domain.model.event.GameEvent
-import ru.gohasoft.wanderingtable.core.domain.model.event.GameHistoryPage
-import ru.gohasoft.wanderingtable.core.domain.model.game.Game
 import ru.gohasoft.wanderingtable.core.domain.orUnknownErrorResult
-import ru.gohasoft.wanderingtable.core.domain.repository.GameEventRepository
-import ru.gohasoft.wanderingtable.core.domain.repository.GameRepository
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.Back
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.Forward
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.ShowSnackbar
@@ -25,6 +20,11 @@ import ru.gohasoft.wanderingtable.core.presentation.navigation.router.Router
 import ru.gohasoft.wanderingtable.core.presentation.utils.SnackbarScreenConfig
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource
 import ru.gohasoft.wanderingtable.core.presentation.viewmodel.MviViewModel
+import ru.gohasoft.wanderingtable.domain.game.model.catalog.Game
+import ru.gohasoft.wanderingtable.domain.game.model.event.GameEvent
+import ru.gohasoft.wanderingtable.domain.game.model.history.GameHistoryPage
+import ru.gohasoft.wanderingtable.domain.game.repository.catalog.GameRepository
+import ru.gohasoft.wanderingtable.domain.game.repository.event.GameEventRepository
 import ru.gohasoft.wanderingtable.feature.main.mapper.byId
 import ru.gohasoft.wanderingtable.feature.main.mapper.toGameHistoryItemUi
 import ru.gohasoft.wanderingtable.feature.main.mapper.toLoadError

@@ -1,19 +1,11 @@
 package ru.gohasoft.wanderingtable.feature.main.screen.gamedetail
 
 import androidx.compose.runtime.Stable
-import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventStatus
-import ru.gohasoft.wanderingtable.core.domain.model.event.PlayerOutcome
-import ru.gohasoft.wanderingtable.core.domain.model.event.PlayerResult
-import ru.gohasoft.wanderingtable.core.domain.model.game.GameResultType
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource
-
-internal data class PlayerUi(
-    val name: TextResource,
-    val initials: String,
-    val level: TextResource?,
-    val winRateLabel: TextResource?,
-    val id: String,
-)
+import ru.gohasoft.wanderingtable.domain.game.model.catalog.GameResultType
+import ru.gohasoft.wanderingtable.domain.game.model.event.GameEventStatus
+import ru.gohasoft.wanderingtable.domain.game.model.event.PlayerOutcome
+import ru.gohasoft.wanderingtable.domain.game.model.event.PlayerResult
 
 @Stable
 internal data class GameDetailState(

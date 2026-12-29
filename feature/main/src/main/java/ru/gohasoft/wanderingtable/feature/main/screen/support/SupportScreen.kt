@@ -31,7 +31,7 @@ import ru.gohasoft.wanderingtable.core.presentation.navigation.screen.compose.Co
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.getText
 import ru.gohasoft.wanderingtable.core.presentation.viewmodel.MviContent
 import ru.gohasoft.wanderingtable.core.remotecompose.RemoteUiPlayer
-import ru.gohasoft.wanderingtable.core.domain.model.remoteui.RemoteAction
+import ru.gohasoft.wanderingtable.domain.remoteui.model.RemoteAction
 import ru.gohasoft.wanderingtable.core.remotecompose.openRemoteAction
 import ru.gohasoft.wanderingtable.core.uikit.components.appbar.BackTopBar
 import ru.gohasoft.wanderingtable.core.uikit.components.state.LoadingState

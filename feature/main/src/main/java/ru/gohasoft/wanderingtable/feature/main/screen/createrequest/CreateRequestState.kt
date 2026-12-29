@@ -1,10 +1,10 @@
 package ru.gohasoft.wanderingtable.feature.main.screen.createrequest
 
 import java.time.Instant
-import ru.gohasoft.wanderingtable.core.domain.model.event.ClubTable
 import java.time.LocalTime
 import java.time.ZoneId
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource
+import ru.gohasoft.wanderingtable.domain.game.model.table.ClubTable
 import ru.gohasoft.wanderingtable.feature.main.screen.settings.WatchedGameUi
 
 /**

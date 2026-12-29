@@ -1,7 +1,6 @@
 package ru.gohasoft.wanderingtable.feature.main.createrequest
 
 import androidx.lifecycle.SavedStateHandle
-import ru.gohasoft.wanderingtable.core.domain.model.event.TableReservation
 import assertk.assertThat
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
@@ -17,6 +16,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.domain.exception.NetworkException
+import ru.gohasoft.wanderingtable.domain.game.model.table.TableReservation
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeClubTableRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeGameEventRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeGameRepository

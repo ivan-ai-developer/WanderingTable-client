@@ -10,8 +10,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.domain.exception.NetworkException
-import ru.gohasoft.wanderingtable.core.domain.model.remoteui.RemoteUiVariant
-import ru.gohasoft.wanderingtable.core.domain.repository.RemoteUiRepository
+import ru.gohasoft.wanderingtable.domain.remoteui.model.RemoteUiVariant
+import ru.gohasoft.wanderingtable.domain.remoteui.repository.RemoteUiRepository
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.Back
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.ShowSnackbar
 import ru.gohasoft.wanderingtable.core.presentation.navigation.router.Router
@@ -19,7 +19,7 @@ import ru.gohasoft.wanderingtable.core.presentation.utils.SnackbarScreenConfig
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource.StringResource
 import ru.gohasoft.wanderingtable.core.presentation.viewmodel.MviViewModel
 import ru.gohasoft.wanderingtable.core.remotecompose.RemoteDocument
-import ru.gohasoft.wanderingtable.core.domain.model.remoteui.isRemoteDialNumber
+import ru.gohasoft.wanderingtable.domain.remoteui.model.isRemoteDialNumber
 import ru.gohasoft.wanderingtable.feature.main.R
 import ru.gohasoft.wanderingtable.feature.main.mapper.toLoadError
 

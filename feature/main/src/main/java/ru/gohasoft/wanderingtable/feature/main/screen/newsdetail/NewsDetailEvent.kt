@@ -1,7 +1,7 @@
 package ru.gohasoft.wanderingtable.feature.main.screen.newsdetail
 
 import ru.gohasoft.wanderingtable.core.deeplink.DeepLink
-import ru.gohasoft.wanderingtable.core.domain.model.remoteui.RemoteUiVariant
+import ru.gohasoft.wanderingtable.domain.remoteui.model.RemoteUiVariant
 
 internal sealed interface NewsDetailEvent {
     data class OnNavigate(val deepLink: DeepLink) : NewsDetailEvent

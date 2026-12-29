@@ -1,7 +1,6 @@
 plugins {
     alias(libs.plugins.wanderingtable.android.library)
     alias(libs.plugins.wanderingtable.compose)
-    alias(libs.plugins.wanderingtable.hilt)
 }
 
 android {
@@ -9,14 +8,8 @@ android {
 }
 
 dependencies {
-    api(project(":core:domain"))
-    implementation(project(":core:data"))
-    implementation(project(":core:network"))
-    implementation(libs.retrofit.core)
-    implementation(libs.okhttp.core)
-    implementation(libs.androidx.room.runtime)
-    implementation(libs.androidx.room.ktx)
-    ksp(libs.androidx.room.compiler)
+    api(project(":domain:remote-ui"))
+    api(project(":core:deeplink"))
 
     implementation(libs.androidx.compose.remote.core)
     implementation(libs.androidx.compose.remote.player)
@@ -27,10 +20,7 @@ dependencies {
     testRuntimeOnly(libs.junit.jupiter.engine)
     testRuntimeOnly(libs.junit.platform.launcher)
     testImplementation(libs.assertk)
-    testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.kotlinx.coroutines.test)
-    androidTestImplementation(libs.androidx.junit)
-    androidTestImplementation(libs.androidx.test.runner)
 }
 
 tasks.withType<Test> {

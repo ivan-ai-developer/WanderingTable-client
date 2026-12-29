@@ -13,11 +13,10 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.TextButton
-import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventStatus
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -50,6 +49,7 @@ import ru.gohasoft.wanderingtable.core.uikit.components.state.MessageState
 import ru.gohasoft.wanderingtable.core.uikit.theme.WanderingTableSpacing
 import ru.gohasoft.wanderingtable.core.uikit.theme.WanderingTableTheme
 import ru.gohasoft.wanderingtable.core.uikit.theme.extendedColors
+import ru.gohasoft.wanderingtable.domain.game.model.event.GameEventStatus
 import ru.gohasoft.wanderingtable.feature.main.R
 
 @Serializable

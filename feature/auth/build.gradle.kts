@@ -10,6 +10,8 @@ android {
 }
 
 dependencies {
+    implementation(project(":domain:auth"))
+    testImplementation(project(":domain:user"))
     implementation(project(":core:domain"))
     implementation(project(":core:presentation"))
     implementation(project(":core:uikit"))

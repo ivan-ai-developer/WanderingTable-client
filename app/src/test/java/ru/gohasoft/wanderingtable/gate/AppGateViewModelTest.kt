@@ -24,10 +24,10 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.domain.exception.UnknownException
-import ru.gohasoft.wanderingtable.core.domain.model.Session
-import ru.gohasoft.wanderingtable.core.domain.model.notification.NotificationOpenRequest
+import ru.gohasoft.wanderingtable.domain.auth.model.Session
+import ru.gohasoft.wanderingtable.domain.notification.model.NotificationOpenRequest
 import ru.gohasoft.wanderingtable.core.deeplink.DeepLink
-import ru.gohasoft.wanderingtable.core.domain.model.user.User
+import ru.gohasoft.wanderingtable.domain.user.model.User
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.BackTo
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.NewRoot
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.context.nav3.Navigation3CommandContext

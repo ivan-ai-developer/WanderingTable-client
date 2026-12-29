@@ -3,9 +3,9 @@ package ru.gohasoft.wanderingtable.feature.main.fake
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import ru.gohasoft.wanderingtable.core.domain.Result
-import ru.gohasoft.wanderingtable.core.domain.model.game.Game
-import ru.gohasoft.wanderingtable.core.domain.model.game.GameResultType
-import ru.gohasoft.wanderingtable.core.domain.repository.GameRepository
+import ru.gohasoft.wanderingtable.domain.game.model.catalog.Game
+import ru.gohasoft.wanderingtable.domain.game.model.catalog.GameResultType
+import ru.gohasoft.wanderingtable.domain.game.repository.catalog.GameRepository
 
 internal class FakeGameRepository : GameRepository {
 

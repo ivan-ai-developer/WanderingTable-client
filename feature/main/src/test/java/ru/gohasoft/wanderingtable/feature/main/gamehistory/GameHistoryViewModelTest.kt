@@ -23,12 +23,12 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.domain.exception.NetworkException
-import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventStatus
-import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventType
-import ru.gohasoft.wanderingtable.core.domain.model.event.GameHistoryPage
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.Back
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.Forward
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.ShowSnackbar
+import ru.gohasoft.wanderingtable.domain.game.model.event.GameEventStatus
+import ru.gohasoft.wanderingtable.domain.game.model.event.GameEventType
+import ru.gohasoft.wanderingtable.domain.game.model.history.GameHistoryPage
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeGameEventRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeGameRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeRouter

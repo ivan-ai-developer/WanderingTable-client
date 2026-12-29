@@ -9,6 +9,8 @@ android {
 }
 
 dependencies {
+    implementation(project(":domain:auth"))
+    implementation(project(":domain:user"))
     implementation(project(":core:domain"))
     implementation(project(":core:data"))
     implementation(project(":core:network"))

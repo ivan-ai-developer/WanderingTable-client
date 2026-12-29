@@ -1,11 +1,12 @@
 package ru.gohasoft.wanderingtable.data.auth.repository
 
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Test
 import ru.gohasoft.wanderingtable.core.network.auth.TokenPair
 import ru.gohasoft.wanderingtable.data.auth.fake.FakeCacheCleaner
@@ -16,10 +17,10 @@ import ru.gohasoft.wanderingtable.data.auth.local.dbo.CachedUserDbo
 
 class DataStoreTokenProviderTest {
 
+    private val store = FakePreferencesDataStore()
     private val localDataSource = LocalDataSource(
-        dataStore = FakePreferencesDataStore(),
+        dataStore = store,
         cipher = FakeTokenCipher(),
-        json = Json { ignoreUnknownKeys = true },
     )
     private val cache = FakeCacheCleaner()
     private val provider = DataStoreTokenProvider(localDataSource) { setOf(cache) }
@@ -43,6 +44,18 @@ class DataStoreTokenProviderTest {
         assertThat(provider.accessToken()).isNull()
         // TokenBackedAuthRepository.getSession treats a cached user as proof of a session, so
         // leaving one behind would strand the app on credentials it can no longer refresh.
+        assertThat(localDataSource.getUser().first()).isNull()
+    }
+
+    @Test
+    fun rolesAreReplacedAndIncompleteUserIsIgnored() = runTest {
+        val user = CachedUserDbo("1", "Alice", "alice@example.com", listOf("CLUB_MANAGER"))
+        localDataSource.saveUser(user)
+        assertThat(localDataSource.getUser().first()).isEqualTo(user)
+        val next = user.copy(id = "2", roles = emptyList())
+        localDataSource.saveUser(next)
+        assertThat(localDataSource.getUser().first()).isEqualTo(next)
+        store.edit { it.remove(stringPreferencesKey("email")) }
         assertThat(localDataSource.getUser().first()).isNull()
     }
 }

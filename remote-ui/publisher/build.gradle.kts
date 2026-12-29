@@ -9,9 +9,9 @@ android {
 }
 
 dependencies {
+    testImplementation(project(":domain:remote-ui"))
     implementation(project(":remote-ui:content"))
     testImplementation(project(":core:remote-compose"))
-    testImplementation(project(":core:domain"))
     testImplementation(libs.okhttp.core)
     testImplementation(libs.androidx.core.ktx)
     constraints { implementation(libs.androidx.activity.compose) }

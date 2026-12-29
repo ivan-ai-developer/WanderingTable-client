@@ -22,7 +22,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.domain.exception.NetworkException
-import ru.gohasoft.wanderingtable.core.domain.model.news.NewsItem
+import ru.gohasoft.wanderingtable.domain.news.model.NewsItem
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.Back
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeNewsRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeNewsRepository.PostedNews

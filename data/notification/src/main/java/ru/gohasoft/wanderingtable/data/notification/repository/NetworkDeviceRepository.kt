@@ -4,7 +4,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import ru.gohasoft.wanderingtable.core.data.repository.ResultFlow
 import ru.gohasoft.wanderingtable.core.domain.Result
-import ru.gohasoft.wanderingtable.core.domain.repository.DeviceRepository
+import ru.gohasoft.wanderingtable.domain.notification.repository.DeviceRepository
 import ru.gohasoft.wanderingtable.data.notification.remote.RemoteDataSource
 
 internal class NetworkDeviceRepository @Inject constructor(

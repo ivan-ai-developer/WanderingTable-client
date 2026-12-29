@@ -5,7 +5,7 @@ import android.app.NotificationManager
 import android.content.Context
 import androidx.core.app.NotificationManagerCompat
 import ru.gohasoft.wanderingtable.data.notification.R
-import ru.gohasoft.wanderingtable.core.domain.model.notification.NotificationType
+import ru.gohasoft.wanderingtable.domain.notification.model.NotificationType
 
 object PushChannels {
     private const val CLUB = "wandering_table_club"

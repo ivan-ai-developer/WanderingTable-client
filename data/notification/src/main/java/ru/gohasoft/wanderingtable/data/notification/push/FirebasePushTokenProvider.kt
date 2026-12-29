@@ -4,7 +4,7 @@ import com.google.firebase.messaging.FirebaseMessaging
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.tasks.await
-import ru.gohasoft.wanderingtable.core.domain.push.PushTokenProvider
+import ru.gohasoft.wanderingtable.domain.notification.push.PushTokenProvider
 
 /**
  * Reads the FCM registration token.

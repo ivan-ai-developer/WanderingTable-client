@@ -5,7 +5,7 @@ import androidx.compose.ui.res.stringResource
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import ru.gohasoft.wanderingtable.core.domain.model.event.TableReservation
+import ru.gohasoft.wanderingtable.domain.game.model.table.TableReservation
 import ru.gohasoft.wanderingtable.feature.main.R
 
 @Composable

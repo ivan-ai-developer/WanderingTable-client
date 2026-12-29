@@ -5,7 +5,7 @@ import androidx.compose.remote.creation.compose.layout.RemoteComposable
 import androidx.compose.remote.creation.compose.state.rs
 import androidx.compose.runtime.Composable
 import ru.gohasoft.wanderingtable.core.deeplink.DeepLink
-import ru.gohasoft.wanderingtable.core.domain.model.remoteui.RemoteAction
+import ru.gohasoft.wanderingtable.domain.remoteui.model.RemoteAction
 
 @Composable
 @RemoteComposable

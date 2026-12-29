@@ -16,8 +16,8 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.domain.exception.NetworkException
-import ru.gohasoft.wanderingtable.core.domain.model.user.Role
-import ru.gohasoft.wanderingtable.core.domain.model.user.User
+import ru.gohasoft.wanderingtable.domain.user.model.Role
+import ru.gohasoft.wanderingtable.domain.user.model.User
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeRouter
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeUserRepository
 import ru.gohasoft.wanderingtable.feature.main.screen.clubadmin.ClubAdminEvent

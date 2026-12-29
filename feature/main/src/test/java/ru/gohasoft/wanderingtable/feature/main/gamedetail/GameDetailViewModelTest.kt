@@ -1,10 +1,9 @@
 package ru.gohasoft.wanderingtable.feature.main.gamedetail
 
 import assertk.assertThat
-import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource.StringResource
-import ru.gohasoft.wanderingtable.feature.main.R
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNotNull
+import assertk.assertions.isNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -17,26 +16,27 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.domain.exception.NetworkException
-import ru.gohasoft.wanderingtable.core.domain.model.Session
-import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventStatus
-import ru.gohasoft.wanderingtable.core.domain.model.event.PlayerOutcome
-import ru.gohasoft.wanderingtable.core.domain.model.event.PlayerResult
-import ru.gohasoft.wanderingtable.core.domain.model.game.GameResultType
-import ru.gohasoft.wanderingtable.core.domain.model.user.Role
-import ru.gohasoft.wanderingtable.core.domain.model.user.User
+import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource.StringResource
+import ru.gohasoft.wanderingtable.domain.auth.model.Session
+import ru.gohasoft.wanderingtable.domain.game.model.catalog.GameResultType
+import ru.gohasoft.wanderingtable.domain.game.model.event.EventMember
+import ru.gohasoft.wanderingtable.domain.game.model.event.GameEventStatus
+import ru.gohasoft.wanderingtable.domain.game.model.event.GameEventType
+import ru.gohasoft.wanderingtable.domain.game.model.event.PlayerOutcome
+import ru.gohasoft.wanderingtable.domain.game.model.event.PlayerResult
+import ru.gohasoft.wanderingtable.domain.user.model.Role
+import ru.gohasoft.wanderingtable.domain.user.model.User
+import ru.gohasoft.wanderingtable.feature.main.R
 import ru.gohasoft.wanderingtable.feature.main.deeplink.EventLinkDetails
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeAuthRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeGameEventRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeGameRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeRouter
 import ru.gohasoft.wanderingtable.feature.main.fake.TestGameEvents
-import ru.gohasoft.wanderingtable.feature.main.screen.gamedetail.GameDetailScreen
-import ru.gohasoft.wanderingtable.feature.main.screen.gamedetail.GameDetailViewModel
 import ru.gohasoft.wanderingtable.feature.main.screen.gamedetail.GameDetailAction
 import ru.gohasoft.wanderingtable.feature.main.screen.gamedetail.GameDetailEvent
-import ru.gohasoft.wanderingtable.core.domain.model.event.EventMember
-import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventType
-import assertk.assertions.isNull
+import ru.gohasoft.wanderingtable.feature.main.screen.gamedetail.GameDetailScreen
+import ru.gohasoft.wanderingtable.feature.main.screen.gamedetail.GameDetailViewModel
 
 class GameDetailViewModelTest {
 

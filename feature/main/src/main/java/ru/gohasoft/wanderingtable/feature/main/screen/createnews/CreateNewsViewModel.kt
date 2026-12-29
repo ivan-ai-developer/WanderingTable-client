@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
 import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.domain.firstSuccessOrErrorResult
 import ru.gohasoft.wanderingtable.core.domain.orUnknownErrorResult
-import ru.gohasoft.wanderingtable.core.domain.repository.NewsRepository
+import ru.gohasoft.wanderingtable.domain.news.repository.NewsRepository
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.Back
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.ShowSnackbar
 import ru.gohasoft.wanderingtable.core.presentation.navigation.router.Router

@@ -1,9 +1,11 @@
 package ru.gohasoft.wanderingtable.data.notification.local.dbo
 
-import kotlinx.serialization.Serializable
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.PrimaryKey
 
 /** One stored feed entry. [type] keeps the raw name so an unknown push kind is not lost on write. */
-@Serializable
+@Entity(tableName = "notifications", indices = [Index(value = ["id"], unique = true)])
 internal data class NotificationDbo(
     val id: String,
     val title: String,
@@ -11,7 +13,6 @@ internal data class NotificationDbo(
     val createdAtEpochMillis: Long,
     val isRead: Boolean,
     val type: String,
-    val noteId: String? = null,
-    val eventId: String? = null,
+    @PrimaryKey(autoGenerate = true) val arrival: Long = 0,
     val deepLink: String? = null,
 )

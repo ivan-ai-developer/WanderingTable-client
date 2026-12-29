@@ -5,8 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import java.util.UUID
-import ru.gohasoft.wanderingtable.core.domain.model.notification.Notification
-import ru.gohasoft.wanderingtable.core.domain.model.notification.NotificationOpenRequest
+import ru.gohasoft.wanderingtable.domain.notification.model.Notification
+import ru.gohasoft.wanderingtable.domain.notification.model.NotificationOpenRequest
 import ru.gohasoft.wanderingtable.core.deeplink.DeepLink
 import ru.gohasoft.wanderingtable.core.deeplink.DeepLinkCodec
 import ru.gohasoft.wanderingtable.core.deeplink.isLinkId

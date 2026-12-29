@@ -9,11 +9,10 @@ import assertk.assertions.isNull
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Test
 import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.domain.exception.NetworkException
-import ru.gohasoft.wanderingtable.core.domain.model.user.Role
+import ru.gohasoft.wanderingtable.domain.user.model.Role
 import ru.gohasoft.wanderingtable.core.network.auth.TokenPair
 import ru.gohasoft.wanderingtable.data.auth.fake.FakeAuthApi
 import ru.gohasoft.wanderingtable.data.auth.fake.FakeCacheCleaner
@@ -36,7 +35,6 @@ class TokenBackedAuthRepositoryTest {
     private val localDataSource = LocalDataSource(
         dataStore = FakePreferencesDataStore(),
         cipher = FakeTokenCipher(),
-        json = Json { ignoreUnknownKeys = true },
     )
     private val cacheCleaner = FakeCacheCleaner()
     private val repository = TokenBackedAuthRepository(

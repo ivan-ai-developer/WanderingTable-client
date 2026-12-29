@@ -1,14 +1,13 @@
 package ru.gohasoft.wanderingtable.feature.main.clubadmin
 
 import assertk.assertThat
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import ru.gohasoft.wanderingtable.core.domain.model.event.TableReservation
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNotNull
 import assertk.assertions.isNull
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -20,7 +19,8 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.domain.exception.NetworkException
-import ru.gohasoft.wanderingtable.core.domain.model.event.ClubTable
+import ru.gohasoft.wanderingtable.domain.game.model.table.ClubTable
+import ru.gohasoft.wanderingtable.domain.game.model.table.TableReservation
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeClubTableRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeRouter
 import ru.gohasoft.wanderingtable.feature.main.screen.clubadmin.TableAdminEvent

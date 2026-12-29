@@ -1,6 +1,6 @@
 package ru.gohasoft.wanderingtable.feature.main.screen.clubadmin
 
-import ru.gohasoft.wanderingtable.core.domain.model.user.Role
+import ru.gohasoft.wanderingtable.domain.user.model.Role
 
 /** A member found by email, with the roles they hold right now. */
 internal data class ClubMemberUi(

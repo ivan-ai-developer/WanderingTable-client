@@ -11,6 +11,7 @@ android {
 }
 
 dependencies {
+    api(project(":core:deeplink"))
     api(project(":core:domain"))
     api(libs.androidx.navigation3.runtime)
     api(libs.androidx.navigation3.ui)

@@ -8,28 +8,31 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import javax.inject.Inject
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.domain.exception.NetworkException
-import ru.gohasoft.wanderingtable.core.domain.repository.ClubTableRepository
-import ru.gohasoft.wanderingtable.feature.main.mapper.toLoadError
 import ru.gohasoft.wanderingtable.core.domain.firstSuccessOrErrorData
 import ru.gohasoft.wanderingtable.core.domain.firstSuccessOrErrorResult
-import ru.gohasoft.wanderingtable.core.domain.model.game.Game
-import ru.gohasoft.wanderingtable.core.domain.repository.GameEventRepository
-import ru.gohasoft.wanderingtable.core.domain.repository.GameRepository
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.Back
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.ShowSnackbar
 import ru.gohasoft.wanderingtable.core.presentation.navigation.router.Router
 import ru.gohasoft.wanderingtable.core.presentation.utils.SnackbarScreenConfig
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource.StringResource
 import ru.gohasoft.wanderingtable.core.presentation.viewmodel.MviViewModel
+import ru.gohasoft.wanderingtable.domain.game.model.catalog.Game
+import ru.gohasoft.wanderingtable.domain.game.repository.catalog.GameRepository
+import ru.gohasoft.wanderingtable.domain.game.repository.event.GameEventRepository
+import ru.gohasoft.wanderingtable.domain.game.repository.table.ClubTableRepository
 import ru.gohasoft.wanderingtable.feature.main.R
+import ru.gohasoft.wanderingtable.feature.main.mapper.toCreateRequestError
+import ru.gohasoft.wanderingtable.feature.main.mapper.toDateFieldLabel
+import ru.gohasoft.wanderingtable.feature.main.mapper.toLoadError
+import ru.gohasoft.wanderingtable.feature.main.mapper.toTimeFieldLabel
 import ru.gohasoft.wanderingtable.feature.main.screen.createrequest.CreateRequestEvent.OnBackClick
 import ru.gohasoft.wanderingtable.feature.main.screen.createrequest.CreateRequestEvent.OnDateFieldClick
 import ru.gohasoft.wanderingtable.feature.main.screen.createrequest.CreateRequestEvent.OnDatePicked
@@ -46,9 +49,6 @@ import ru.gohasoft.wanderingtable.feature.main.screen.createrequest.CreateReques
 import ru.gohasoft.wanderingtable.feature.main.screen.createrequest.CreateRequestEvent.OnTimeFieldClick
 import ru.gohasoft.wanderingtable.feature.main.screen.createrequest.CreateRequestEvent.OnTimePicked
 import ru.gohasoft.wanderingtable.feature.main.screen.createrequest.CreateRequestEvent.OnTimePickerDismissed
-import ru.gohasoft.wanderingtable.feature.main.mapper.toCreateRequestError
-import ru.gohasoft.wanderingtable.feature.main.mapper.toDateFieldLabel
-import ru.gohasoft.wanderingtable.feature.main.mapper.toTimeFieldLabel
 import ru.gohasoft.wanderingtable.feature.main.screen.settings.WatchedGameUi
 
 /**

@@ -5,8 +5,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import ru.gohasoft.wanderingtable.core.domain.Result
-import ru.gohasoft.wanderingtable.core.domain.model.notification.NotificationSettings
-import ru.gohasoft.wanderingtable.core.domain.repository.NotificationSettingsRepository
+import ru.gohasoft.wanderingtable.domain.notification.model.NotificationSettings
+import ru.gohasoft.wanderingtable.domain.notification.repository.NotificationSettingsRepository
 
 internal class FakeNotificationSettingsRepository : NotificationSettingsRepository {
 

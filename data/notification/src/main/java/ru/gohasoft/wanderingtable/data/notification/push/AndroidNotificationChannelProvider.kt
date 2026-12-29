@@ -5,10 +5,10 @@ import android.content.Context
 import androidx.core.app.NotificationManagerCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
-import ru.gohasoft.wanderingtable.core.domain.model.notification.NotificationType
-import ru.gohasoft.wanderingtable.core.domain.push.NotificationChannelProvider
-import ru.gohasoft.wanderingtable.core.domain.push.NotificationChannelSettings
-import ru.gohasoft.wanderingtable.core.domain.push.NotificationChannelStatus
+import ru.gohasoft.wanderingtable.domain.notification.model.NotificationType
+import ru.gohasoft.wanderingtable.domain.notification.push.NotificationChannelProvider
+import ru.gohasoft.wanderingtable.domain.notification.push.NotificationChannelSettings
+import ru.gohasoft.wanderingtable.domain.notification.push.NotificationChannelStatus
 
 internal class AndroidNotificationChannelProvider @Inject constructor(
     @param:ApplicationContext private val context: Context,

@@ -36,6 +36,17 @@ gradle.startParameter.apply {
 
 include(
     ":app",
+    ":data:game",
+    ":data:user",
+    ":data:news",
+    ":core:image",
+    ":data:remote-ui",
+    ":domain:remote-ui",
+    ":domain:news",
+    ":domain:game",
+    ":domain:auth",
+    ":domain:user",
+    ":domain:notification",
     ":remote-ui:authoring",
     ":remote-ui:content",
     ":remote-ui:publisher",
@@ -52,7 +63,6 @@ include(
     ":feature:auth",
     ":feature:main",
     ":data:auth",
-    ":data:main",
     ":data:notification"
 )
 

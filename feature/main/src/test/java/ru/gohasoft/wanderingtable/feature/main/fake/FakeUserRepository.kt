@@ -3,11 +3,11 @@ package ru.gohasoft.wanderingtable.feature.main.fake
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import ru.gohasoft.wanderingtable.core.domain.Result
-import ru.gohasoft.wanderingtable.core.domain.model.user.Role
-import ru.gohasoft.wanderingtable.core.domain.model.user.User
-import ru.gohasoft.wanderingtable.core.domain.model.user.UserProfile
-import ru.gohasoft.wanderingtable.core.domain.model.user.UserStats
-import ru.gohasoft.wanderingtable.core.domain.repository.UserRepository
+import ru.gohasoft.wanderingtable.domain.user.model.Role
+import ru.gohasoft.wanderingtable.domain.user.model.User
+import ru.gohasoft.wanderingtable.domain.user.model.UserProfile
+import ru.gohasoft.wanderingtable.domain.user.model.UserStats
+import ru.gohasoft.wanderingtable.domain.user.repository.UserRepository
 
 internal class FakeUserRepository : UserRepository {
 

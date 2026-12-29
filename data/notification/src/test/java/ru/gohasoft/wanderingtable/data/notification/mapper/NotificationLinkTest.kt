@@ -4,31 +4,22 @@ import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
 import java.time.Instant
-import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
-import ru.gohasoft.wanderingtable.core.domain.model.notification.Notification
+import ru.gohasoft.wanderingtable.domain.notification.model.Notification
 import ru.gohasoft.wanderingtable.core.deeplink.DeepLink
-import ru.gohasoft.wanderingtable.core.domain.model.notification.NotificationType
+import ru.gohasoft.wanderingtable.domain.notification.model.NotificationType
 import ru.gohasoft.wanderingtable.data.notification.local.dbo.NotificationDbo
 
 class NotificationLinkTest {
     @Test
-    fun `stored legacy ids still open and invalid explicit links never guess a route`() {
-        val row = NotificationDbo("old", "Title", "Text", 0, false, "NEWS", noteId = "n1")
-        assertThat(row.toNotification().deepLink).isEqualTo(DeepLink.News("n1"))
-        assertThat(row.copy(deepLink = "invalid").toNotification().deepLink).isNull()
+    fun invalidExplicitLinkDoesNotFallBackToLegacyIds() {
+        assertThat(notificationLink(NotificationType.NEWS, "n1", null, "invalid")).isNull()
+        val row = NotificationDbo("old", "Title", "Text", 0, false, "NEWS")
+        assertThat(row.toNotification().deepLink).isNull()
         assertThat(row.copy(deepLink = "wanderingtable://events/e1").toNotification().deepLink)
             .isEqualTo(DeepLink.Event("e1"))
-    }
-
-    @Test
-    fun `legacy rows without destination remain readable`() {
-        val stored = Json.decodeFromString<NotificationDbo>(
-            """{"id":"old","title":"News","message":"Old news","createdAtEpochMillis":0,"isRead":false,"type":"NEWS"}"""
-        )
-        assertThat(stored.toNotification().deepLink).isNull()
     }
 
     @ParameterizedTest
@@ -37,8 +28,8 @@ class NotificationLinkTest {
         val target = if (type == NotificationType.NEWS) DeepLink.News("n1")
         else DeepLink.Event("e1")
         val notification = Notification("push", "Title", "Body", Instant.EPOCH, false, type, target)
-        val stored = Json.encodeToString(notification.toDbo())
-        assertThat(Json.decodeFromString<NotificationDbo>(stored).toNotification())
+        val stored = notification.toDbo()
+        assertThat(stored.toNotification())
             .isEqualTo(notification)
     }
 

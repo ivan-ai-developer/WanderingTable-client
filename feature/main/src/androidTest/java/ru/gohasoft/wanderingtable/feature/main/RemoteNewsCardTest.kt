@@ -27,7 +27,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import ru.gohasoft.wanderingtable.core.domain.model.remoteui.RemoteUiVariant
+import ru.gohasoft.wanderingtable.domain.remoteui.model.RemoteUiVariant
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource
 import ru.gohasoft.wanderingtable.core.remotecompose.RemoteDocumentSource
 import ru.gohasoft.wanderingtable.core.uikit.theme.WanderingTableTheme

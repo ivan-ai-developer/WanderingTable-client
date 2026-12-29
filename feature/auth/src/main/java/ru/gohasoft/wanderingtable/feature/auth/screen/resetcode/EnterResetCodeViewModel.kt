@@ -16,7 +16,7 @@ import kotlinx.coroutines.launch
 import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.domain.firstSuccessOrErrorResult
 import ru.gohasoft.wanderingtable.core.domain.orUnknownErrorResult
-import ru.gohasoft.wanderingtable.core.domain.repository.AuthRepository
+import ru.gohasoft.wanderingtable.domain.auth.repository.AuthRepository
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.BackTo
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.Forward
 import ru.gohasoft.wanderingtable.core.presentation.navigation.router.Router

@@ -1,16 +1,11 @@
 package ru.gohasoft.wanderingtable.feature.main.screen.gamedetail
 
 import androidx.lifecycle.viewModelScope
-import ru.gohasoft.wanderingtable.core.domain.model.game.Game
-import ru.gohasoft.wanderingtable.core.domain.model.user.Role
-import ru.gohasoft.wanderingtable.core.domain.exception.NetworkException
-import kotlin.math.roundToInt
-import ru.gohasoft.wanderingtable.feature.main.mapper.toInitials
-import ru.gohasoft.wanderingtable.feature.main.mapper.winsToLevelLabel
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,14 +15,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import ru.gohasoft.wanderingtable.core.domain.Result
+import ru.gohasoft.wanderingtable.core.domain.exception.NetworkException
 import ru.gohasoft.wanderingtable.core.domain.firstSuccessOrErrorData
 import ru.gohasoft.wanderingtable.core.domain.firstSuccessOrErrorResult
-import ru.gohasoft.wanderingtable.core.domain.model.event.GameEvent
-import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventStatus
-import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventType
-import ru.gohasoft.wanderingtable.core.domain.repository.AuthRepository
-import ru.gohasoft.wanderingtable.core.domain.repository.GameEventRepository
-import ru.gohasoft.wanderingtable.core.domain.repository.GameRepository
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.Back
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.ShowSnackbar
 import ru.gohasoft.wanderingtable.core.presentation.navigation.router.Router
@@ -35,16 +25,26 @@ import ru.gohasoft.wanderingtable.core.presentation.utils.SnackbarScreenConfig
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource.StringResource
 import ru.gohasoft.wanderingtable.core.presentation.viewmodel.MviViewModel
+import ru.gohasoft.wanderingtable.domain.auth.repository.AuthRepository
+import ru.gohasoft.wanderingtable.domain.game.model.catalog.Game
+import ru.gohasoft.wanderingtable.domain.game.model.event.GameEvent
+import ru.gohasoft.wanderingtable.domain.game.model.event.GameEventStatus
+import ru.gohasoft.wanderingtable.domain.game.model.event.GameEventType
+import ru.gohasoft.wanderingtable.domain.game.repository.catalog.GameRepository
+import ru.gohasoft.wanderingtable.domain.game.repository.event.GameEventRepository
+import ru.gohasoft.wanderingtable.domain.user.model.Role
 import ru.gohasoft.wanderingtable.feature.main.R
 import ru.gohasoft.wanderingtable.feature.main.deeplink.EventLinkDetails
-import ru.gohasoft.wanderingtable.feature.main.screen.gamedetail.GameDetailEvent.OnBackClick
-import ru.gohasoft.wanderingtable.feature.main.screen.gamedetail.GameDetailEvent.OnPrimaryActionClick
-import ru.gohasoft.wanderingtable.feature.main.screen.gamedetail.GameDetailEvent.OnRetryClick
 import ru.gohasoft.wanderingtable.feature.main.mapper.toCancelError
 import ru.gohasoft.wanderingtable.feature.main.mapper.toDateTimeLabel
+import ru.gohasoft.wanderingtable.feature.main.mapper.toInitials
 import ru.gohasoft.wanderingtable.feature.main.mapper.toJoinError
 import ru.gohasoft.wanderingtable.feature.main.mapper.toLeaveError
 import ru.gohasoft.wanderingtable.feature.main.mapper.toLoadError
+import ru.gohasoft.wanderingtable.feature.main.mapper.winsToLevelLabel
+import ru.gohasoft.wanderingtable.feature.main.screen.gamedetail.GameDetailEvent.OnBackClick
+import ru.gohasoft.wanderingtable.feature.main.screen.gamedetail.GameDetailEvent.OnPrimaryActionClick
+import ru.gohasoft.wanderingtable.feature.main.screen.gamedetail.GameDetailEvent.OnRetryClick
 
 /**
  * One play in full. Unlike the list, `GET /events/{id}` fills in `participants`, which is what

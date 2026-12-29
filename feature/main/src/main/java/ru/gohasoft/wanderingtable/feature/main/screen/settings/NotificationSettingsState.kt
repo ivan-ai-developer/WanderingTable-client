@@ -1,12 +1,5 @@
 package ru.gohasoft.wanderingtable.feature.main.screen.settings
 
-import ru.gohasoft.wanderingtable.core.domain.push.NotificationChannelStatus
-
-internal data class ChannelSettingsDialogUi(
-    val channel: NotificationChannelStatus,
-    val enable: Boolean,
-)
-
 internal data class NotificationSettingsState(
     val isLoading: Boolean = true,
     val canPostNotifications: Boolean = false,

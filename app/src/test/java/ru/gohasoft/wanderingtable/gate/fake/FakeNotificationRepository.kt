@@ -5,8 +5,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import ru.gohasoft.wanderingtable.core.domain.Result
-import ru.gohasoft.wanderingtable.core.domain.model.notification.Notification
-import ru.gohasoft.wanderingtable.core.domain.repository.NotificationRepository
+import ru.gohasoft.wanderingtable.domain.notification.model.Notification
+import ru.gohasoft.wanderingtable.domain.notification.repository.NotificationRepository
 
 /** Backed by a [MutableStateFlow] so tests can assert the screen reacts to a new push. */
 internal class FakeNotificationRepository : NotificationRepository {

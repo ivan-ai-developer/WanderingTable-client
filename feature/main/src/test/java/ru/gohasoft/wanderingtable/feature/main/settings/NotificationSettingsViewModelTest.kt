@@ -17,10 +17,10 @@ import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import ru.gohasoft.wanderingtable.core.domain.model.notification.NotificationSettings
-import ru.gohasoft.wanderingtable.core.domain.push.NotificationChannelProvider
-import ru.gohasoft.wanderingtable.core.domain.push.NotificationChannelSettings
-import ru.gohasoft.wanderingtable.core.domain.push.NotificationChannelStatus
+import ru.gohasoft.wanderingtable.domain.notification.model.NotificationSettings
+import ru.gohasoft.wanderingtable.domain.notification.push.NotificationChannelProvider
+import ru.gohasoft.wanderingtable.domain.notification.push.NotificationChannelSettings
+import ru.gohasoft.wanderingtable.domain.notification.push.NotificationChannelStatus
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeGameRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeNotificationSettingsRepository
 import ru.gohasoft.wanderingtable.feature.main.fake.FakeRouter

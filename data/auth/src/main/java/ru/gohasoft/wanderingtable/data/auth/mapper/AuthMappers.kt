@@ -1,7 +1,7 @@
 package ru.gohasoft.wanderingtable.data.auth.mapper
 
-import ru.gohasoft.wanderingtable.core.domain.model.user.Role
-import ru.gohasoft.wanderingtable.core.domain.model.user.User
+import ru.gohasoft.wanderingtable.domain.user.model.Role
+import ru.gohasoft.wanderingtable.domain.user.model.User
 import ru.gohasoft.wanderingtable.core.network.auth.TokenPair
 import ru.gohasoft.wanderingtable.data.auth.local.dbo.CachedUserDbo
 import ru.gohasoft.wanderingtable.data.auth.remote.dto.AuthTokensResponseDto

@@ -1,6 +1,6 @@
 package ru.gohasoft.wanderingtable.feature.main.screen.shell.content.home
 
-import ru.gohasoft.wanderingtable.core.domain.model.remoteui.RemoteUiVariant
+import ru.gohasoft.wanderingtable.domain.remoteui.model.RemoteUiVariant
 
 internal sealed interface HomeEvent {
     data class OnCardShown(val variant: RemoteUiVariant) : HomeEvent

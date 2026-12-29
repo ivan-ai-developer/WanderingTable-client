@@ -10,8 +10,8 @@ import ru.gohasoft.wanderingtable.core.data.repository.ResultFlow
 import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.data.cache.CacheCleaner
 import ru.gohasoft.wanderingtable.core.domain.exception.NetworkException.Unauthorized
-import ru.gohasoft.wanderingtable.core.domain.model.Session
-import ru.gohasoft.wanderingtable.core.domain.repository.AuthRepository
+import ru.gohasoft.wanderingtable.domain.auth.model.Session
+import ru.gohasoft.wanderingtable.domain.auth.repository.AuthRepository
 import ru.gohasoft.wanderingtable.data.auth.local.LocalDataSource
 import ru.gohasoft.wanderingtable.data.auth.mapper.toCachedUser
 import ru.gohasoft.wanderingtable.data.auth.mapper.toTokenPair

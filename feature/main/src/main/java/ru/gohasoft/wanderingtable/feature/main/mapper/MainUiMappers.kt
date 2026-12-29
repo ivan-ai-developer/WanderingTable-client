@@ -1,16 +1,16 @@
 package ru.gohasoft.wanderingtable.feature.main.mapper
 
 import java.time.Instant
-import ru.gohasoft.wanderingtable.core.domain.model.event.GameEvent
-import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventStatus
-import ru.gohasoft.wanderingtable.core.domain.model.game.Game
-import ru.gohasoft.wanderingtable.core.domain.model.news.NewsItem
-import ru.gohasoft.wanderingtable.core.domain.model.notification.Notification
-import ru.gohasoft.wanderingtable.core.domain.model.notification.NotificationType
-import ru.gohasoft.wanderingtable.core.domain.model.user.Role
-import ru.gohasoft.wanderingtable.core.domain.model.user.UserProfile
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource.StringResource
+import ru.gohasoft.wanderingtable.domain.game.model.catalog.Game
+import ru.gohasoft.wanderingtable.domain.game.model.event.GameEvent
+import ru.gohasoft.wanderingtable.domain.game.model.event.GameEventStatus
+import ru.gohasoft.wanderingtable.domain.news.model.NewsItem
+import ru.gohasoft.wanderingtable.domain.notification.model.Notification
+import ru.gohasoft.wanderingtable.domain.notification.model.NotificationType
+import ru.gohasoft.wanderingtable.domain.user.model.Role
+import ru.gohasoft.wanderingtable.domain.user.model.UserProfile
 import ru.gohasoft.wanderingtable.feature.main.R
 import ru.gohasoft.wanderingtable.feature.main.model.GameEventUi
 import ru.gohasoft.wanderingtable.feature.main.model.NewsItemUi

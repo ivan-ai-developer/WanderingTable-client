@@ -1,5 +1,6 @@
 package ru.gohasoft.wanderingtable.data.auth.local
 
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
@@ -8,8 +9,6 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import ru.gohasoft.wanderingtable.core.network.auth.TokenPair
 import ru.gohasoft.wanderingtable.data.auth.local.crypto.TokenCipher
 import ru.gohasoft.wanderingtable.data.auth.local.dbo.CachedUserDbo
@@ -22,7 +21,6 @@ import ru.gohasoft.wanderingtable.data.auth.local.dbo.CachedUserDbo
 internal class LocalDataSource @Inject constructor(
     private val dataStore: DataStore<Preferences>,
     private val cipher: TokenCipher,
-    private val json: Json,
 ) {
 
     suspend fun getTokens(): TokenPair? {
@@ -42,18 +40,21 @@ internal class LocalDataSource @Inject constructor(
     }
 
     fun getUser(): Flow<CachedUserDbo?> = dataStore.data.map { prefs ->
-        prefs[USER]?.let { stored ->
-            try {
-                json.decodeFromString<CachedUserDbo>(stored)
-            } catch (malformed: SerializationException) {
-                null
-            }
-        }
+        CachedUserDbo(
+            id = prefs[ID] ?: return@map null,
+            name = prefs[NAME] ?: return@map null,
+            email = prefs[EMAIL] ?: return@map null,
+            roles = prefs[ROLES]?.toList() ?: return@map null,
+        )
     }
 
     suspend fun saveUser(user: CachedUserDbo) {
-        val encoded = json.encodeToString(user)
-        dataStore.edit { prefs -> prefs[USER] = encoded }
+        dataStore.edit { prefs ->
+            prefs[ID] = user.id
+            prefs[NAME] = user.name
+            prefs[EMAIL] = user.email
+            prefs[ROLES] = user.roles.toSet()
+        }
     }
 
     suspend fun clear() {
@@ -63,6 +64,9 @@ internal class LocalDataSource @Inject constructor(
     private companion object {
         val ACCESS_TOKEN = stringPreferencesKey("access_token")
         val REFRESH_TOKEN = stringPreferencesKey("refresh_token")
-        val USER = stringPreferencesKey("user")
+        val ID = stringPreferencesKey("id")
+        val NAME = stringPreferencesKey("name")
+        val EMAIL = stringPreferencesKey("email")
+        val ROLES = stringSetPreferencesKey("roles")
     }
 }

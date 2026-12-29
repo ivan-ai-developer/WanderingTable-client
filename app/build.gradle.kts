@@ -29,6 +29,14 @@ android {
 }
 
 dependencies {
+    implementation(project(":data:game"))
+    implementation(project(":data:user"))
+    implementation(project(":data:news"))
+    implementation(project(":data:remote-ui"))
+    implementation(project(":domain:auth"))
+    testImplementation(project(":domain:user"))
+    implementation(project(":core:deeplink"))
+    implementation(project(":domain:notification"))
     implementation(project(":core:uikit"))
     implementation(project(":core:presentation"))
     implementation(project(":core:domain"))
@@ -36,7 +44,6 @@ dependencies {
     implementation(project(":feature:auth"))
     implementation(project(":feature:main"))
     implementation(project(":data:auth"))
-    implementation(project(":data:main"))
     implementation(project(":data:notification"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)

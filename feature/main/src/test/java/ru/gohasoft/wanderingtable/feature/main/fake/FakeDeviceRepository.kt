@@ -3,7 +3,7 @@ package ru.gohasoft.wanderingtable.feature.main.fake
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import ru.gohasoft.wanderingtable.core.domain.Result
-import ru.gohasoft.wanderingtable.core.domain.repository.DeviceRepository
+import ru.gohasoft.wanderingtable.domain.notification.repository.DeviceRepository
 
 internal class FakeDeviceRepository : DeviceRepository {
 

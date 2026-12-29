@@ -17,29 +17,29 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.domain.firstSuccessOrErrorData
-import ru.gohasoft.wanderingtable.core.domain.model.game.Game
-import ru.gohasoft.wanderingtable.core.domain.model.event.GameEvent
-import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventStatus
-import ru.gohasoft.wanderingtable.core.domain.model.news.NewsFeed
-import ru.gohasoft.wanderingtable.core.domain.repository.AuthRepository
-import ru.gohasoft.wanderingtable.core.domain.repository.GameEventRepository
-import ru.gohasoft.wanderingtable.core.domain.repository.GameRepository
-import ru.gohasoft.wanderingtable.core.domain.repository.NewsRepository
-import ru.gohasoft.wanderingtable.core.domain.repository.RemoteUiRepository
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.Forward
 import ru.gohasoft.wanderingtable.core.presentation.navigation.router.Router
 import ru.gohasoft.wanderingtable.core.presentation.viewmodel.MviViewModel
-import ru.gohasoft.wanderingtable.feature.main.screen.gamedetail.GameDetailScreen
-import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.home.HomeEvent.OnNewsClick
-import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.home.HomeEvent.OnNextGameClick
-import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.home.HomeEvent.OnRetryClick
-import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.home.HomeEvent.OnSeeAllNewsClick
+import ru.gohasoft.wanderingtable.domain.auth.repository.AuthRepository
+import ru.gohasoft.wanderingtable.domain.game.model.catalog.Game
+import ru.gohasoft.wanderingtable.domain.game.model.event.GameEvent
+import ru.gohasoft.wanderingtable.domain.game.model.event.GameEventStatus
+import ru.gohasoft.wanderingtable.domain.game.repository.catalog.GameRepository
+import ru.gohasoft.wanderingtable.domain.game.repository.event.GameEventRepository
+import ru.gohasoft.wanderingtable.domain.news.model.NewsFeed
+import ru.gohasoft.wanderingtable.domain.news.repository.NewsRepository
+import ru.gohasoft.wanderingtable.domain.remoteui.repository.RemoteUiRepository
+import ru.gohasoft.wanderingtable.feature.main.components.NewsDocumentState
 import ru.gohasoft.wanderingtable.feature.main.mapper.byId
 import ru.gohasoft.wanderingtable.feature.main.mapper.toGameEventUi
 import ru.gohasoft.wanderingtable.feature.main.mapper.toLoadError
 import ru.gohasoft.wanderingtable.feature.main.mapper.toNewsItemUi
-import ru.gohasoft.wanderingtable.feature.main.components.NewsDocumentState
+import ru.gohasoft.wanderingtable.feature.main.screen.gamedetail.GameDetailScreen
 import ru.gohasoft.wanderingtable.feature.main.screen.newsdetail.NewsDetailScreen
+import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.home.HomeEvent.OnNewsClick
+import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.home.HomeEvent.OnNextGameClick
+import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.home.HomeEvent.OnRetryClick
+import ru.gohasoft.wanderingtable.feature.main.screen.shell.content.home.HomeEvent.OnSeeAllNewsClick
 
 /**
  * Home is a read-only digest: the soonest play the user is in, and the club news feed.

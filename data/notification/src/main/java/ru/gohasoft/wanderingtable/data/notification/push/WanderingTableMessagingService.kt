@@ -21,13 +21,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import ru.gohasoft.wanderingtable.data.notification.R
 import ru.gohasoft.wanderingtable.core.domain.firstSuccessOrErrorData
-import ru.gohasoft.wanderingtable.core.domain.model.notification.Notification
-import ru.gohasoft.wanderingtable.core.domain.model.notification.NotificationSettings
-import ru.gohasoft.wanderingtable.core.domain.model.notification.NotificationType
+import ru.gohasoft.wanderingtable.domain.notification.model.Notification
+import ru.gohasoft.wanderingtable.domain.notification.model.NotificationSettings
+import ru.gohasoft.wanderingtable.domain.notification.model.NotificationType
 import ru.gohasoft.wanderingtable.data.notification.mapper.notificationLink
-import ru.gohasoft.wanderingtable.core.domain.repository.DeviceRepository
-import ru.gohasoft.wanderingtable.core.domain.repository.NotificationRepository
-import ru.gohasoft.wanderingtable.core.domain.repository.NotificationSettingsRepository
+import ru.gohasoft.wanderingtable.domain.notification.repository.DeviceRepository
+import ru.gohasoft.wanderingtable.domain.notification.repository.NotificationRepository
+import ru.gohasoft.wanderingtable.domain.notification.repository.NotificationSettingsRepository
 
 /**
  * Receives pushes and turns them into two things: an entry in the in-app feed, and — when the

@@ -1,7 +1,7 @@
 package ru.gohasoft.wanderingtable.feature.main.screen.shell.content.home
 
 import androidx.compose.runtime.Stable
-import ru.gohasoft.wanderingtable.core.domain.model.remoteui.RemoteUiVariant
+import ru.gohasoft.wanderingtable.domain.remoteui.model.RemoteUiVariant
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.TextResource
 import ru.gohasoft.wanderingtable.feature.main.components.NewsDocumentState
 import ru.gohasoft.wanderingtable.feature.main.model.GameEventUi

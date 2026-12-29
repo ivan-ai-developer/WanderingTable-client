@@ -1,6 +1,6 @@
 package ru.gohasoft.wanderingtable.feature.main.screen.creategame
 
-import ru.gohasoft.wanderingtable.core.domain.model.game.GameResultType
+import ru.gohasoft.wanderingtable.domain.game.model.catalog.GameResultType
 
 internal sealed interface CreateGameEvent {
     data object OnBackClick : CreateGameEvent

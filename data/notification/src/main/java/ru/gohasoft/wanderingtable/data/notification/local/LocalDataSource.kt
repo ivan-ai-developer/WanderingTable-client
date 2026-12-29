@@ -3,12 +3,11 @@ package ru.gohasoft.wanderingtable.data.notification.local
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import ru.gohasoft.wanderingtable.core.data.cache.CacheCleaner
 import ru.gohasoft.wanderingtable.data.notification.di.NotificationPreferences
 import ru.gohasoft.wanderingtable.data.notification.local.dbo.NotificationDbo
@@ -17,63 +16,46 @@ import ru.gohasoft.wanderingtable.data.notification.local.dbo.NotificationSettin
 /** Stores the push feed and device preferences. Logout clears only the feed. */
 internal class LocalDataSource @Inject constructor(
     @param:NotificationPreferences private val dataStore: DataStore<Preferences>,
-    private val json: Json,
+    private val dao: NotificationDao,
 ) : CacheCleaner {
+    fun getNotifications(): Flow<List<NotificationDbo>> = dao.observe()
 
-    fun getNotifications(): Flow<List<NotificationDbo>> = dataStore.data.map { prefs ->
-        prefs[NOTIFICATIONS].decodeOr(emptyList())
-    }
+    suspend fun addNotification(notification: NotificationDbo) = dao.insert(notification)
 
-    suspend fun addNotification(notification: NotificationDbo) {
-        updateNotifications { stored ->
-            // Re-delivered pushes carry the id they had the first time; keep one row per id.
-            listOf(notification) + stored.filterNot { it.id == notification.id }
-        }
-    }
+    suspend fun markAsRead(notificationId: String) = dao.markAsRead(notificationId)
 
-    suspend fun markAsRead(notificationId: String) {
-        updateNotifications { stored ->
-            stored.map { if (it.id == notificationId) it.copy(isRead = true) else it }
-        }
-    }
-
-    suspend fun clearNotifications() {
-        dataStore.edit { prefs -> prefs.remove(NOTIFICATIONS) }
-    }
-
-    fun getSettings(): Flow<NotificationSettingsDbo> = dataStore.data.map { prefs ->
-        prefs[SETTINGS].decodeOr(NotificationSettingsDbo())
-    }
-
-    suspend fun saveSettings(settings: NotificationSettingsDbo) {
-        dataStore.edit { prefs -> prefs[SETTINGS] = json.encodeToString(settings) }
-    }
+    suspend fun clearNotifications() = dao.clear()
 
     override suspend fun clear() = clearNotifications()
 
-    private suspend fun updateNotifications(
-        transform: (List<NotificationDbo>) -> List<NotificationDbo>,
-    ) {
+    fun getSettings(): Flow<NotificationSettingsDbo> = dataStore.data.map { prefs ->
+        NotificationSettingsDbo(
+            pushEnabled = prefs[PUSH] ?: true,
+            opponentsMatch = prefs[OPPONENTS] ?: true,
+            clubNews = prefs[NEWS] ?: true,
+            gameReminders = prefs[REMINDERS] ?: true,
+            mutedGameIds = prefs[MUTED].orEmpty(),
+            watchedGameIds = prefs[WATCHED].orEmpty(),
+        )
+    }
+
+    suspend fun saveSettings(settings: NotificationSettingsDbo) {
         dataStore.edit { prefs ->
-            val stored = prefs[NOTIFICATIONS].decodeOr(emptyList<NotificationDbo>())
-            prefs[NOTIFICATIONS] = json.encodeToString(transform(stored))
+            prefs[PUSH] = settings.pushEnabled
+            prefs[OPPONENTS] = settings.opponentsMatch
+            prefs[NEWS] = settings.clubNews
+            prefs[REMINDERS] = settings.gameReminders
+            prefs[MUTED] = settings.mutedGameIds
+            prefs[WATCHED] = settings.watchedGameIds
         }
     }
 
-    /** A store written by an older build must not crash the feed — it falls back to the default. */
-    private inline fun <reified T> String?.decodeOr(fallback: T): T =
-        if (this == null) {
-            fallback
-        } else {
-            try {
-                json.decodeFromString<T>(this)
-            } catch (malformed: SerializationException) {
-                fallback
-            }
-        }
-
     private companion object {
-        val NOTIFICATIONS = stringPreferencesKey("notifications")
-        val SETTINGS = stringPreferencesKey("notification_settings")
+        val PUSH = booleanPreferencesKey("push_enabled")
+        val OPPONENTS = booleanPreferencesKey("opponents_match")
+        val NEWS = booleanPreferencesKey("club_news")
+        val REMINDERS = booleanPreferencesKey("game_reminders")
+        val MUTED = stringSetPreferencesKey("muted_game_ids")
+        val WATCHED = stringSetPreferencesKey("watched_game_ids")
     }
 }

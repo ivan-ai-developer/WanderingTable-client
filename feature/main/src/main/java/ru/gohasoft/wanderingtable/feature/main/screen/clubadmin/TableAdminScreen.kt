@@ -1,23 +1,6 @@
 package ru.gohasoft.wanderingtable.feature.main.screen.clubadmin
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import ru.gohasoft.wanderingtable.feature.main.screen.createrequest.StartDatePicker
-import ru.gohasoft.wanderingtable.feature.main.screen.createrequest.StartTimePicker
-import ru.gohasoft.wanderingtable.feature.main.mapper.toTimeFieldLabel
-import ru.gohasoft.wanderingtable.feature.main.mapper.timeRangeLabel
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -33,6 +16,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -40,17 +25,32 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import kotlinx.serialization.Serializable
-import ru.gohasoft.wanderingtable.core.domain.model.event.ClubTable
 import ru.gohasoft.wanderingtable.core.presentation.navigation.screen.compose.ComposableScreen
 import ru.gohasoft.wanderingtable.core.presentation.utils.resource.getText
 import ru.gohasoft.wanderingtable.core.presentation.viewmodel.MviContent
 import ru.gohasoft.wanderingtable.core.uikit.components.appbar.BackTopBar
 import ru.gohasoft.wanderingtable.core.uikit.theme.WanderingTableSpacing
+import ru.gohasoft.wanderingtable.domain.game.model.table.ClubTable
 import ru.gohasoft.wanderingtable.feature.main.R
+import ru.gohasoft.wanderingtable.feature.main.mapper.timeRangeLabel
+import ru.gohasoft.wanderingtable.feature.main.mapper.toTimeFieldLabel
+import ru.gohasoft.wanderingtable.feature.main.screen.createrequest.StartDatePicker
+import ru.gohasoft.wanderingtable.feature.main.screen.createrequest.StartTimePicker
 
 @Serializable
 internal data object TableAdminScreen : ComposableScreen() {

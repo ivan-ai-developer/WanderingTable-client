@@ -16,9 +16,9 @@ import ru.gohasoft.wanderingtable.core.deeplink.DeepLinkRequest
 import ru.gohasoft.wanderingtable.core.deeplink.isLinkId
 import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.domain.firstSuccessOrErrorResult
-import ru.gohasoft.wanderingtable.core.domain.model.notification.NotificationOpenRequest
-import ru.gohasoft.wanderingtable.core.domain.repository.AuthRepository
-import ru.gohasoft.wanderingtable.core.domain.repository.NotificationRepository
+import ru.gohasoft.wanderingtable.domain.notification.model.NotificationOpenRequest
+import ru.gohasoft.wanderingtable.domain.auth.repository.AuthRepository
+import ru.gohasoft.wanderingtable.domain.notification.repository.NotificationRepository
 import ru.gohasoft.wanderingtable.core.presentation.navigation.AppEntryScreens
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.NewRoot
 import ru.gohasoft.wanderingtable.core.presentation.navigation.router.Router

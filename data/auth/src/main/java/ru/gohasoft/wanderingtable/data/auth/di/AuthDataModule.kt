@@ -6,7 +6,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.Multibinds
 import ru.gohasoft.wanderingtable.core.data.cache.CacheCleaner
-import ru.gohasoft.wanderingtable.core.domain.repository.AuthRepository
+import ru.gohasoft.wanderingtable.domain.auth.repository.AuthRepository
 import ru.gohasoft.wanderingtable.core.network.auth.TokenProvider
 import ru.gohasoft.wanderingtable.core.network.auth.TokenRefresher
 import ru.gohasoft.wanderingtable.data.auth.local.crypto.keystore.KeystoreTokenCipher

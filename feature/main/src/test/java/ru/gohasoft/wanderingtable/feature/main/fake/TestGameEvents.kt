@@ -1,12 +1,12 @@
 package ru.gohasoft.wanderingtable.feature.main.fake
 
 import java.time.Instant
-import ru.gohasoft.wanderingtable.core.domain.model.event.GameEvent
-import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventStatus
-import ru.gohasoft.wanderingtable.core.domain.model.event.GameEventType
-import ru.gohasoft.wanderingtable.core.domain.model.game.Game
-import ru.gohasoft.wanderingtable.core.domain.model.game.GameResultType
-import ru.gohasoft.wanderingtable.core.domain.model.news.NewsItem
+import ru.gohasoft.wanderingtable.domain.game.model.catalog.Game
+import ru.gohasoft.wanderingtable.domain.game.model.catalog.GameResultType
+import ru.gohasoft.wanderingtable.domain.game.model.event.GameEvent
+import ru.gohasoft.wanderingtable.domain.game.model.event.GameEventStatus
+import ru.gohasoft.wanderingtable.domain.game.model.event.GameEventType
+import ru.gohasoft.wanderingtable.domain.news.model.NewsItem
 
 /** Fixture builders, so a test only spells out the fields it actually cares about. */
 internal object TestGameEvents {

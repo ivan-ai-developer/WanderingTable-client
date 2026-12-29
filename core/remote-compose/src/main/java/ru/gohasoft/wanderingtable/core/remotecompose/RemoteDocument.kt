@@ -2,7 +2,7 @@ package ru.gohasoft.wanderingtable.core.remotecompose
 
 import androidx.compose.remote.core.CoreDocument
 import androidx.compose.remote.core.RemoteComposeBuffer
-import ru.gohasoft.wanderingtable.core.domain.model.remoteui.RemoteUiVariant
+import ru.gohasoft.wanderingtable.domain.remoteui.model.RemoteUiVariant
 
 /** Per-player state. Never share a mutable AndroidX document across hosts or cache it on disk. */
 @Suppress("RestrictedApi")

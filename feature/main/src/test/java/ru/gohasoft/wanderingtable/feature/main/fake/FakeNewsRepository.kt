@@ -4,9 +4,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.domain.exception.NetworkException
-import ru.gohasoft.wanderingtable.core.domain.model.news.NewsFeed
-import ru.gohasoft.wanderingtable.core.domain.model.news.NewsItem
-import ru.gohasoft.wanderingtable.core.domain.repository.NewsRepository
+import ru.gohasoft.wanderingtable.domain.news.model.NewsFeed
+import ru.gohasoft.wanderingtable.domain.news.model.NewsItem
+import ru.gohasoft.wanderingtable.domain.news.repository.NewsRepository
 
 internal class FakeNewsRepository : NewsRepository {
 

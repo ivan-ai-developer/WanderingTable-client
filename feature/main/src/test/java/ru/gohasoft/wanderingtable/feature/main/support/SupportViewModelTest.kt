@@ -20,8 +20,8 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import ru.gohasoft.wanderingtable.core.domain.Result
 import ru.gohasoft.wanderingtable.core.domain.exception.NetworkException
-import ru.gohasoft.wanderingtable.core.domain.model.remoteui.RemoteUiVariant
-import ru.gohasoft.wanderingtable.core.domain.repository.RemoteUiRepository
+import ru.gohasoft.wanderingtable.domain.remoteui.model.RemoteUiVariant
+import ru.gohasoft.wanderingtable.domain.remoteui.repository.RemoteUiRepository
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.Back
 import ru.gohasoft.wanderingtable.core.presentation.navigation.command.ShowSnackbar
 import ru.gohasoft.wanderingtable.core.remotecompose.RemoteDocument
